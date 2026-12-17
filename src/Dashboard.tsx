@@ -1,9 +1,11 @@
-import { useEffect, useMemo } from 'react';
-import { ReactFlow, type Node, type NodeTypes } from '@xyflow/react';
+import { useEffect, useMemo, useRef } from 'react';
+import { ReactFlow, ReactFlowProvider, useReactFlow, type NodeTypes } from '@xyflow/react';
+import { titleOf } from './catalog';
 import { MentionEdge } from './MentionEdge';
-import { useMacro } from './macro/memory';
+import { focusBack, placeNode, setFocus, useMacro } from './macro/memory';
 import { boot } from './macro/scene';
 import { mentionEdges } from './relations';
+import { viewNodes } from './view';
 import {
   AgentNode,
   CalendarNode,
@@ -30,63 +32,35 @@ const nodeTypes = {
 
 const edgeTypes = { mention: MentionEdge };
 
-const card = (id: string, kicker: string, title: string, meta: string, x: number, y: number): Node => ({
-  id,
-  type: 'entity',
-  position: { x, y },
-  data: { kicker, title, meta },
-});
-
-const scene: Node[] = [
-  card('dana', 'USER', 'Dana Whitfield', 'Contact owner', 0, 0),
-  card('sales', 'TEAM', 'Sales', 'Northwind account', 300, 0),
-  card('northwind-project', 'PROJECT', 'Northwind rollout', '6 seats', 600, 0),
-  card('pricing-db', 'DATABASE', 'Pricing', 'Seats table', 920, 0),
-  card('pricing-pr', 'PULL REQUEST', 'pricing-sheet', 'github.com', 1240, 0),
-  { id: 'demo-northwind', type: 'calendar', position: { x: 30, y: 120 }, data: {} },
-  { id: 'send-pricing', type: 'task', position: { x: 600, y: 150 }, data: {} },
-  card('intake', 'FORM', 'Seat count', 'Answers the row', 920, 160),
-  card('seats-row', 'ROW', '6 seats', 'Dana’s team', 1240, 160),
-  { id: 'demo-call', type: 'call', position: { x: 0, y: 250 }, data: {} },
-  { id: 'northwind', type: 'company', position: { x: 520, y: 340 }, data: {} },
-  card('dana-contact', 'CONTACT', 'Dana Whitfield', 'northwind.co', 900, 360),
-  card('thursday', 'ROUTINE', 'Thursday 10:00', 'Onboarding', 1240, 360),
-  { id: 'claude', type: 'agent', position: { x: 0, y: 560 }, data: {} },
-  card('northwind-pipeline', 'PIPELINE', 'Rollout', 'Stage from the call', 900, 520),
-  { id: 'pricing-mail', type: 'mail', position: { x: 0, y: 730 }, data: {} },
-  card('dana-chat', 'CHAT', 'Dana', 'Direct message', 480, 760),
-  { id: 'deals', type: 'channel', position: { x: 780, y: 740 }, data: {} },
-  card('rollout-msg', 'MESSAGE', '6 seats', 'Posted in #deals', 1160, 760),
-  { id: 'pricing-doc', type: 'doc', position: { x: 480, y: 940 }, data: {} },
-];
-
-const headlines = {
-  call: 'It starts\nwith a call.',
-  live: 'Everything\nupdates itself.',
-  draft: 'You stay\nin control.',
-  sent: 'Sent. Everything\nstays in sync.',
-} as const;
-
-function phaseOf(ids: Set<string>) {
-  if (ids.has('pricing-mail>deals')) return 'sent' as const;
-  if (ids.has('claude>pricing-mail')) return 'draft' as const;
-  if (ids.has('demo-call>northwind')) return 'live' as const;
-  return 'call' as const;
+function Fit({ signature }: { signature: string }) {
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      void fitView({ padding: 0.14, duration: 220 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [signature, fitView]);
+  return null;
 }
 
-export function Dashboard() {
+function Board() {
   const macro = useMacro();
-  useEffect(() => {
-    void boot();
-  }, []);
-  const edges = useMemo(() => mentionEdges(macro.mentions), [macro.mentions]);
-  const phase = phaseOf(
-    new Set(macro.mentions.map((mention) => `${mention.source_entity_id}>${mention.entity_id}`)),
+  const nodes = useMemo(
+    () => viewNodes(macro.focus, macro.mentions, macro.layouts[macro.focus]),
+    [macro.focus, macro.mentions, macro.layouts],
+  );
+  const dragged = useRef(false);
+  const edges = useMemo(
+    () =>
+      mentionEdges(macro.mentions).filter(
+        (edge) => edge.source === macro.focus || edge.target === macro.focus,
+      ),
+    [macro.focus, macro.mentions],
   );
 
   return (
     <div className="relative flex h-full overflow-hidden bg-[#f4f0e8] font-[Arimo,sans-serif] text-[#1c1915] [color-scheme:light]">
-      <aside className="relative z-10 w-[240px] shrink-0 px-8 pt-16">
+      <aside className="relative z-10 flex w-[240px] shrink-0 flex-col px-8 pt-16">
         <div className="flex items-center gap-2">
           <svg width="18" height="14" viewBox="0 0 22 16" aria-hidden>
             <rect x="0" y="4" width="3.2" height="12" rx="1" fill="#1c1915" />
@@ -96,34 +70,78 @@ export function Dashboard() {
           </svg>
           <span className="text-[12px] font-semibold tracking-[0.22em]">ISOMORPH</span>
         </div>
-        <h1 className="mt-8 whitespace-pre-line font-[Tinos,Georgia,serif] text-[40px] leading-[0.96] tracking-[-0.03em]">
-          {headlines[phase]}
+        <h1 className="mt-8 font-[Tinos,Georgia,serif] text-[40px] leading-[0.96] tracking-[-0.03em]">
+          {titleOf(macro.focus)}
         </h1>
         <p className="mt-6 text-[13px] leading-relaxed text-[#1c1915]/70">
-          {scene.length} entités sur le tableau.
-          <br />
-          {edges.length} liens dessinés.
+          Cette vue · {nodes.length} nœuds · {edges.length} liens
         </p>
         <p className="mt-3 text-[12px] leading-relaxed text-[#1c1915]/45">
-          Chaque paire de types peut être une mention : 380 liens. Les tracer tous couvrirait les
-          cartes. Le circuit en garde un qui touche les 20.
+          Clique une carte pour ouvrir sa vue. Glisse-la pour remodeler cette vue seulement.
         </p>
+        {macro.trail.length > 0 && (
+          <button
+            type="button"
+            onClick={focusBack}
+            className="mt-5 w-fit rounded-full border border-[#1c1915]/15 px-3 py-1 text-[12px]"
+          >
+            Retour
+          </button>
+        )}
+        <ul className="mt-6 space-y-1 overflow-auto pb-8">
+          {nodes.map((node) => (
+            <li key={node.id}>
+              <button
+                type="button"
+                onClick={() => setFocus(node.id)}
+                className={
+                  node.id === macro.focus
+                    ? 'text-left text-[13px] font-medium'
+                    : 'text-left text-[13px] text-[#1c1915]/55'
+                }
+              >
+                {titleOf(node.id)}
+              </button>
+            </li>
+          ))}
+        </ul>
       </aside>
       <div className="relative min-w-0 flex-1">
         <ReactFlow
-          nodes={scene}
+          nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
-          fitView
-          fitViewOptions={{ padding: 0.06 }}
-          minZoom={0.35}
-          maxZoom={1.4}
-          nodesDraggable={false}
+          minZoom={0.4}
+          maxZoom={1.5}
           nodesConnectable={false}
           elementsSelectable={false}
-        />
+          onNodeClick={(_, node) => {
+            if (dragged.current) {
+              dragged.current = false;
+              return;
+            }
+            setFocus(node.id);
+          }}
+          onNodeDragStart={() => {
+            dragged.current = true;
+          }}
+          onNodeDragStop={(_, node) => placeNode(macro.focus, node.id, node.position)}
+        >
+          <Fit signature={`${macro.focus}:${nodes.map((node) => node.id).join()}`} />
+        </ReactFlow>
       </div>
     </div>
+  );
+}
+
+export function Dashboard() {
+  useEffect(() => {
+    void boot();
+  }, []);
+  return (
+    <ReactFlowProvider>
+      <Board />
+    </ReactFlowProvider>
   );
 }

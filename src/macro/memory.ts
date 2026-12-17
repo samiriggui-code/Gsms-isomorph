@@ -18,6 +18,8 @@ export type MailRecord = {
   sent: boolean;
 };
 
+export type Point = { x: number; y: number };
+
 type Snapshot = {
   mentions: readonly StoredMention[];
   lines: { who: 'Dana' | 'Jacob'; text: string }[];
@@ -26,6 +28,11 @@ type Snapshot = {
   tasks: { title: string; meta: string }[];
   mail: MailRecord | null;
   notes: Note[];
+  /** Entity the current view is built around. */
+  focus: string;
+  trail: string[];
+  /** Positions kept per view, so dragging one view does not move another. */
+  layouts: Record<string, Record<string, Point>>;
 };
 
 const heard = [
@@ -45,7 +52,33 @@ export let snapshot: Snapshot = {
   tasks: [],
   mail: null,
   notes: [],
+  focus: 'demo-call',
+  trail: [],
+  layouts: {},
 };
+
+export function setFocus(id: string) {
+  if (snapshot.focus === id) return;
+  snapshot = { ...snapshot, focus: id, trail: [...snapshot.trail, snapshot.focus].slice(-16) };
+  publish();
+}
+
+export function focusBack() {
+  const trail = snapshot.trail.slice();
+  const previous = trail.pop();
+  if (!previous) return;
+  snapshot = { ...snapshot, focus: previous, trail };
+  publish();
+}
+
+export function placeNode(view: string, id: string, position: Point) {
+  const current = snapshot.layouts[view] ?? {};
+  snapshot = {
+    ...snapshot,
+    layouts: { ...snapshot.layouts, [view]: { ...current, [id]: position } },
+  };
+  publish();
+}
 
 function publish() {
   snapshot = { ...snapshot, mentions: mentions.slice() };

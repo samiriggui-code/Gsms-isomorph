@@ -39,10 +39,14 @@ const links: Record<string, Link> = {
   'northwind-project>pricing-pr': { label: 'PR', sourceHandle: 'out', targetHandle: 'in', near: 'target' },
 };
 
+const fallback: Link = { label: 'Lien', sourceHandle: 'out', targetHandle: 'in' };
+
 export function mentionEdges(mentions: readonly StoredMention[]): Edge[] {
   return mentions.flatMap((mention) => {
-    const link = links[`${mention.source_entity_id}>${mention.entity_id}`];
-    if (!link) return [];
+    const link = links[`${mention.source_entity_id}>${mention.entity_id}`] ?? {
+      ...fallback,
+      label: mention.entity_type.replaceAll('_', ' '),
+    };
     return [
       {
         id: mention.id,

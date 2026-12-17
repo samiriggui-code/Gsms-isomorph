@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { Handle, Position } from '@xyflow/react';
+import { Handle, Position, useNodeId } from '@xyflow/react';
 import { cn } from './cn';
 import { useMacro } from './macro/memory';
 import { compose, join, send } from './macro/scene';
@@ -29,10 +29,13 @@ function Glass({
   className?: string;
   children: ReactNode;
 }) {
+  const id = useNodeId();
+  const focused = id !== null && id === useMacro().focus;
   return (
     <div
       className={cn(
-        'rounded-2xl border border-[#e4dfd6] bg-[#fbf9f6] text-[13px] text-[#1c1915] shadow-[0_10px_28px_-18px_rgba(40,32,20,0.45)] transition duration-500',
+        'cursor-pointer rounded-2xl border bg-[#fbf9f6] text-[13px] text-[#1c1915] shadow-[0_10px_28px_-18px_rgba(40,32,20,0.45)] transition duration-500',
+        focused ? 'border-[#1c1915]/55' : 'border-[#e4dfd6]',
         show ? 'opacity-100' : 'pointer-events-none opacity-0',
         className,
       )}
@@ -57,7 +60,11 @@ export function CalendarNode() {
       </div>
       <button
         type="button"
-        onClick={() => void join()}
+        onMouseDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          void join();
+        }}
         disabled={live}
         className="rounded-full border border-[#1c1915]/10 bg-white px-3 py-1 text-[12px] shadow-sm disabled:opacity-40"
       >
@@ -77,6 +84,7 @@ export function CallNode() {
       <Handle id="seats" type="source" position={Position.Right} className={hidden} style={{ top: 174 }} />
       <Handle id="pricing" type="source" position={Position.Right} className={hidden} style={{ top: 197 }} />
       <Handle id="thursday" type="source" position={Position.Right} className={hidden} style={{ top: 221 }} />
+      <Handle id="out" type="source" position={Position.Right} className={hidden} style={{ top: 48 }} />
       <div className="relative h-[118px] overflow-hidden rounded-xl bg-[#ece7df]">
         <img src={dana} alt="" className="h-full w-full object-cover object-[center_18%]" />
         <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px]">
@@ -148,6 +156,7 @@ export function TaskNode() {
     <Glass show={tasks.length > 0} className="w-[270px] space-y-2.5 p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 28 }} />
       <Handle id="up" type="target" position={Position.Top} className={hidden} />
+      <Handle id="out" type="source" position={Position.Right} className={hidden} />
       {tasks.map((task) => (
         <div key={task.title} className="flex gap-2">
           <span className="mt-0.5 size-3.5 shrink-0 rounded-full border border-emerald-700/40" />
@@ -195,7 +204,11 @@ export function AgentNode() {
         {drafting && (
           <button
             type="button"
-            onClick={() => void compose()}
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              void compose();
+            }}
             className="rounded-full bg-[#1c1915] px-3 py-1 text-[12px] text-white"
           >
             Draft
@@ -221,6 +234,7 @@ export function MailNode() {
       <Handle id="chat" type="source" position={Position.Right} className={hidden} style={{ top: 48 }} />
       <Handle id="channel" type="source" position={Position.Right} className={hidden} style={{ top: 96 }} />
       <Handle id="docs" type="source" position={Position.Bottom} className={hidden} style={{ left: 250 }} />
+      <Handle id="out" type="source" position={Position.Right} className={hidden} style={{ top: 140 }} />
       <div className="flex items-center justify-between">
         <span className="text-[12px] text-[#1c1915]/50">New message</span>
         <span className="rounded-full bg-[#c4552a]/10 px-2 py-0.5 text-[11px] text-[#9a3e1c]">
@@ -247,7 +261,11 @@ export function MailNode() {
         ) : (
           <button
             type="button"
-            onClick={() => void send()}
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              void send();
+            }}
             className="rounded-full bg-[#1c1915] px-3 py-1.5 text-[12px] text-white"
           >
             Send
@@ -265,6 +283,7 @@ export function DocNode() {
   return (
     <Glass show={show} className="flex h-[64px] w-[250px] items-center gap-2 px-3.5">
       <Handle id="in" type="target" position={Position.Top} className={hidden} />
+      <Handle id="out" type="source" position={Position.Right} className={hidden} />
       <span className="grid size-8 place-items-center rounded-lg bg-[#f0ebe3] text-[10px] font-medium">PDF</span>
       <span className="font-medium">Northwind pricing.pdf</span>
     </Glass>
