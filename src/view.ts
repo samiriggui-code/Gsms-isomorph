@@ -1,6 +1,31 @@
 import type { Node } from '@xyflow/react';
-import { specOf } from './catalog';
+import { catalog, specOf } from './catalog';
 import type { Point, StoredMention } from './macro/memory';
+
+/** Every entity, once, in the shared graph. */
+export function allNodes(): Node[] {
+  const positions: Record<string, Point> = {};
+  let x = 24;
+  let y = 24;
+  let columnWidth = 0;
+  for (const spec of catalog) {
+    if (y > 24 && y + spec.height > 820) {
+      x += columnWidth + 72;
+      y = 24;
+      columnWidth = 0;
+    }
+    positions[spec.id] = { x, y };
+    y += spec.height + 28;
+    columnWidth = Math.max(columnWidth, spec.width);
+  }
+  return catalog.map((spec) => ({
+    id: spec.id,
+    type: spec.type,
+    position: positions[spec.id] ?? { x: 0, y: 0 },
+    data: spec.data,
+    draggable: true,
+  }));
+}
 
 /** The clicked item and every entity a mention ties to its actions. */
 export function actionsOf(item: string, mentions: readonly StoredMention[]) {
