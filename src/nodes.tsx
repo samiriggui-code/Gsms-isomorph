@@ -1,11 +1,20 @@
 import { type ReactNode } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { cn } from './cn';
-import { atPhase, useGraph } from './graph';
+import { useMacro } from './macro/memory';
+import { compose, join, send } from './macro/scene';
 
 const dana = '/media/avatars/300-23.png';
 const jacob = '/media/avatars/300-14.png';
 const julia = '/media/avatars/300-5.png';
+
+const hidden = 'pointer-events-none !size-2 !min-h-0 !min-w-0 !border-0 !bg-transparent !opacity-0';
+
+const sourceLabel: Record<string, string> = {
+  'demo-call': 'Demo call transcript',
+  northwind: 'Northwind CRM',
+  'send-pricing': 'Send pricing to Dana',
+};
 
 function Face({ src, className }: { src: string; className?: string }) {
   return <img src={src} alt="" className={cn('rounded-full object-cover', className)} />;
@@ -33,14 +42,11 @@ function Glass({
   );
 }
 
-const dot = '!size-[7px] !border-[1.5px] !border-[#f4f0e8] !bg-[#1c1915]/55';
-
 export function CalendarNode() {
-  const join = useGraph((s) => s.join);
-  const phase = useGraph((s) => s.phase);
+  const live = useMacro().seats !== null;
   return (
     <Glass show className="flex h-[68px] w-[300px] items-center gap-3 px-3.5">
-      <Handle type="source" position={Position.Bottom} className={dot} />
+      <Handle id="out" type="source" position={Position.Bottom} className={hidden} />
       <div className="min-w-0 flex-1">
         <div className="text-[11px] text-[#1c1915]/45">Today · 10:00–10:30</div>
         <div className="flex items-center gap-2 font-medium">
@@ -51,8 +57,8 @@ export function CalendarNode() {
       </div>
       <button
         type="button"
-        onClick={join}
-        disabled={phase !== 'call'}
+        onClick={() => void join()}
+        disabled={live}
         className="rounded-full border border-[#1c1915]/10 bg-white px-3 py-1 text-[12px] shadow-sm disabled:opacity-40"
       >
         Join
@@ -62,16 +68,17 @@ export function CalendarNode() {
 }
 
 export function CallNode() {
-  const lines = useGraph((s) => s.lines);
-  const phase = useGraph((s) => s.phase);
+  const lines = useMacro().lines;
   const face = { Dana: dana, Jacob: jacob };
   return (
     <Glass show className="w-[360px] p-3">
-      <Handle type="target" position={Position.Top} className={dot} />
-      <Handle id="crm" type="source" position={Position.Right} className={dot} style={{ top: 96 }} />
-      <Handle id="down" type="source" position={Position.Bottom} className={dot} />
-      <div className="relative h-[132px] overflow-hidden rounded-xl bg-[#ece7df]">
-        <img src={dana} alt="" className="h-full w-full object-cover object-[center_20%]" />
+      <Handle id="in" type="target" position={Position.Top} className={hidden} />
+      <Handle id="down" type="source" position={Position.Bottom} className={hidden} />
+      <Handle id="seats" type="source" position={Position.Right} className={hidden} style={{ top: 174 }} />
+      <Handle id="pricing" type="source" position={Position.Right} className={hidden} style={{ top: 197 }} />
+      <Handle id="thursday" type="source" position={Position.Right} className={hidden} style={{ top: 221 }} />
+      <div className="relative h-[118px] overflow-hidden rounded-xl bg-[#ece7df]">
+        <img src={dana} alt="" className="h-full w-full object-cover object-[center_18%]" />
         <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px]">
           <span className="size-1.5 rounded-full bg-rose-500" />
           REC 12:04
@@ -87,7 +94,7 @@ export function CallNode() {
       <div className="mt-2.5 px-1 text-[10px] font-medium tracking-[0.16em] text-[#1c1915]/40">
         TRANSCRIPT
       </div>
-      <ul className="mt-1 space-y-1 px-1 pb-1">
+      <ul className="mt-1 space-y-1.5 px-1 pb-1">
         {lines.map((line) => (
           <li key={line.text} className="flex items-center gap-2 leading-snug">
             <Face src={face[line.who]} className="size-4" />
@@ -95,24 +102,15 @@ export function CallNode() {
           </li>
         ))}
       </ul>
-      {atPhase(phase, 'live') && (
-        <div className="px-1 pb-1 text-[11px] text-[#1c1915]/45">
-          Agent · transcript, CRM, task
-        </div>
-      )}
     </Glass>
   );
 }
 
 export function CompanyNode() {
-  const phase = useGraph((s) => s.phase);
-  const seats = useGraph((s) => s.seats);
-  const stageName = useGraph((s) => s.stageName);
-  const open = atPhase(phase, 'live') && seats !== null;
+  const { seats, stage } = useMacro();
   return (
-    <Glass show={open} className="w-[270px] p-3.5">
-      <Handle type="target" position={Position.Left} className={dot} />
-      <Handle type="source" position={Position.Bottom} className={dot} />
+    <Glass show={seats !== null} className="w-[270px] p-3.5">
+      <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 108 }} />
       <div className="flex items-center gap-2">
         <span className="grid size-7 place-items-center rounded-lg bg-[#1c1915] text-[12px] font-semibold text-white">
           N
@@ -127,9 +125,7 @@ export function CompanyNode() {
       </div>
       <dl className="mt-3 space-y-1.5 text-[12px]">
         <Row k="Stage">
-          <span className="rounded-full bg-emerald-700/10 px-2 py-0.5 text-[11px] text-emerald-800">
-            {stageName}
-          </span>
+          <span className="rounded-full bg-emerald-700/10 px-2 py-0.5 text-[11px] text-emerald-800">{stage}</span>
         </Row>
         <Row k="Seats">{seats}</Row>
         <Row k="Contact">
@@ -145,12 +141,10 @@ export function CompanyNode() {
 }
 
 export function TaskNode() {
-  const tasks = useGraph((s) => s.tasks);
-  const phase = useGraph((s) => s.phase);
+  const tasks = useMacro().tasks;
   return (
-    <Glass show={atPhase(phase, 'live')} className="w-[270px] space-y-2.5 p-3.5">
-      <Handle type="target" position={Position.Top} className={dot} />
-      <Handle type="source" position={Position.Bottom} className={dot} />
+    <Glass show={tasks.length > 0} className="w-[270px] space-y-2.5 p-3.5">
+      <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 28 }} />
       {tasks.map((task) => (
         <div key={task.title} className="flex gap-2">
           <span className="mt-0.5 size-3.5 shrink-0 rounded-full border border-emerald-700/40" />
@@ -168,10 +162,10 @@ export function TaskNode() {
 }
 
 export function ScheduleNode() {
-  const phase = useGraph((s) => s.phase);
+  const show = useMacro().mentions.some((mention) => mention.entity_id === 'onboarding');
   return (
-    <Glass show={atPhase(phase, 'live')} className="flex h-[72px] w-[270px] items-center gap-3 px-3.5">
-      <Handle type="target" position={Position.Top} className={dot} />
+    <Glass show={show} className="flex h-[72px] w-[270px] items-center gap-3 px-3.5">
+      <Handle id="in" type="target" position={Position.Left} className={hidden} />
       <div className="grid size-9 place-items-center rounded-lg bg-[#1c1915] text-[9px] font-semibold tracking-wide text-white">
         THU
       </div>
@@ -184,18 +178,21 @@ export function ScheduleNode() {
 }
 
 export function AgentNode() {
-  const phase = useGraph((s) => s.phase);
-  const compose = useGraph((s) => s.compose);
+  const macro = useMacro();
+  const sources = macro.mentions.filter(
+    (mention) => mention.source_entity_id === 'claude' && mention.entity_id !== 'pricing-mail',
+  );
+  const drafting = macro.mail === null && sources.length > 0;
   return (
-    <Glass show={atPhase(phase, 'live')} className="w-[360px] p-3.5">
-      <Handle type="target" position={Position.Top} className={dot} />
-      <Handle type="source" position={Position.Bottom} className={dot} />
+    <Glass show={sources.length > 0} className="w-[360px] p-3.5">
+      <Handle id="in" type="target" position={Position.Top} className={hidden} />
+      <Handle id="out" type="source" position={Position.Bottom} className={hidden} />
       <div className="flex items-center justify-between gap-3">
-        <div className="text-[12px] font-medium">Agent · reading 3 sources</div>
-        {phase === 'live' && (
+        <div className="text-[12px] font-medium">Agent · reading {sources.length} sources</div>
+        {drafting && (
           <button
             type="button"
-            onClick={compose}
+            onClick={() => void compose()}
             className="rounded-full bg-[#1c1915] px-3 py-1 text-[12px] text-white"
           >
             Draft
@@ -203,9 +200,9 @@ export function AgentNode() {
         )}
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {['Demo call transcript', 'Northwind CRM', 'Send pricing to Dana'].map((chip) => (
-          <span key={chip} className="rounded-full bg-[#f0ebe3] px-2 py-0.5 text-[11px]">
-            {chip}
+        {sources.map((source) => (
+          <span key={source.id} className="rounded-full bg-[#f0ebe3] px-2 py-0.5 text-[11px]">
+            {sourceLabel[source.entity_id] ?? source.entity_type}
           </span>
         ))}
       </div>
@@ -214,19 +211,16 @@ export function AgentNode() {
 }
 
 export function MailNode() {
-  const phase = useGraph((s) => s.phase);
-  const mail = useGraph((s) => s.mail);
-  const sent = useGraph((s) => s.sent);
-  const send = useGraph((s) => s.send);
-  const show = atPhase(phase, 'draft');
+  const mail = useMacro().mail;
   return (
-    <Glass show={show} className="w-[360px] p-3.5">
-      <Handle type="target" position={Position.Top} className={dot} />
-      <Handle type="source" position={Position.Right} className={dot} />
+    <Glass show={mail !== null} className="w-[360px] p-3.5">
+      <Handle id="in" type="target" position={Position.Top} className={hidden} />
+      <Handle id="chat" type="source" position={Position.Right} className={hidden} style={{ top: 56 }} />
+      <Handle id="docs" type="source" position={Position.Bottom} className={hidden} style={{ left: 250 }} />
       <div className="flex items-center justify-between">
         <span className="text-[12px] text-[#1c1915]/50">New message</span>
         <span className="rounded-full bg-[#c4552a]/10 px-2 py-0.5 text-[11px] text-[#9a3e1c]">
-          {sent ? 'Sent' : 'Drafted by Claude'}
+          {mail?.sent ? 'Sent' : 'Drafted by Claude'}
         </span>
       </div>
       <div className="mt-2 flex items-center gap-2 text-[12px]">
@@ -244,12 +238,12 @@ export function MailNode() {
         <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#f0ebe3] px-2 py-1 text-[11px]">
           Northwind pricing.pdf
         </span>
-        {sent ? (
+        {mail?.sent ? (
           <span className="rounded-full bg-[#1c1915] px-3 py-1.5 text-[12px] text-white">Sent</span>
         ) : (
           <button
             type="button"
-            onClick={send}
+            onClick={() => void send()}
             className="rounded-full bg-[#1c1915] px-3 py-1.5 text-[12px] text-white"
           >
             Send
@@ -260,24 +254,59 @@ export function MailNode() {
   );
 }
 
-export function ChannelNode() {
-  const notes = useGraph((s) => s.notes);
-  const phase = useGraph((s) => s.phase);
+export function DocNode() {
+  const show = useMacro().mentions.some(
+    (mention) => mention.entity_id === 'pricing-doc' && mention.source_entity_type === 'email_thread',
+  );
   return (
-    <Glass show={atPhase(phase, 'sent')} className="w-[260px] p-3.5">
-      <Handle type="target" position={Position.Left} className={dot} />
+    <Glass show={show} className="flex h-[64px] w-[250px] items-center gap-2 px-3.5">
+      <Handle id="in" type="target" position={Position.Top} className={hidden} />
+      <span className="grid size-8 place-items-center rounded-lg bg-[#f0ebe3] text-[10px] font-medium">PDF</span>
+      <span className="font-medium">Northwind pricing.pdf</span>
+    </Glass>
+  );
+}
+
+export function ChannelNode() {
+  const notes = useMacro().notes;
+  return (
+    <Glass show={notes.length > 0} className="w-[270px] p-3.5">
+      <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 36 }} />
       <div className="text-[12px] font-medium"># deals</div>
       {notes.map((note) => (
         <p key={note.author} className="mt-2 flex gap-2 leading-snug">
           <Face src={note.author === 'Julia' ? julia : dana} className="mt-0.5 size-4 shrink-0" />
           <span>
             <span className="font-medium">{note.author}</span>
-            <span className="text-[#1c1915]/75"> · {note.text}</span>
+            <span className="text-[#1c1915]/75"> · </span>
+            <RichText content={note.content} />
           </span>
         </p>
       ))}
     </Glass>
   );
+}
+
+function RichText({ content }: { content: string }) {
+  const parts = content.split(/(<m-[\w-]+>[\s\S]*?<\/m-[\w-]+>)/g);
+  return parts.map((part, index) => {
+    const body = part.match(/^<m-[\w-]+>([\s\S]*)<\/m-[\w-]+>$/);
+    if (!body) return <span key={index}>{part}</span>;
+    let label = 'mention';
+    try {
+      const data = JSON.parse(
+        body[1].replace(/\\u003c/g, '<').replace(/\\u003e/g, '>').replace(/\\u0026/g, '&'),
+      ) as { documentName?: string; blockName?: string };
+      label = data.documentName || data.blockName || label;
+    } catch {
+      label = 'mention';
+    }
+    return (
+      <span key={index} className="rounded-full bg-[#f0ebe3] px-1.5 py-0.5 text-[11px]">
+        {label}
+      </span>
+    );
+  });
 }
 
 function Row({ k, children }: { k: string; children: ReactNode }) {

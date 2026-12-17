@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import type { MacroClient } from './sdk/utils/client';
 
 export type StoredMention = {
@@ -8,15 +9,52 @@ export type StoredMention = {
   entity_type: string;
 };
 
+export type Note = { author: string; content: string };
+
+export type MailRecord = {
+  subject: string;
+  body: string;
+  markdown: string;
+  sent: boolean;
+};
+
+type Snapshot = {
+  mentions: readonly StoredMention[];
+  lines: { who: 'Dana' | 'Jacob'; text: string }[];
+  seats: number | null;
+  stage: string | null;
+  tasks: { title: string; meta: string }[];
+  mail: MailRecord | null;
+  notes: Note[];
+};
+
+const heard = [
+  { who: 'Dana' as const, text: 'Let’s roll it out to all six of us.' },
+  { who: 'Jacob' as const, text: 'Great, I’ll send pricing today.' },
+  { who: 'Dana' as const, text: 'Can onboarding start Thursday?' },
+];
+
 const mentions: StoredMention[] = [];
 const listeners = new Set<() => void>();
 
-function emit() {
+export let snapshot: Snapshot = {
+  mentions: [],
+  lines: heard.slice(0, 1),
+  seats: null,
+  stage: null,
+  tasks: [],
+  mail: null,
+  notes: [],
+};
+
+function publish() {
+  snapshot = { ...snapshot, mentions: mentions.slice() };
   for (const listener of listeners) listener();
 }
 
-export function listMentions(): readonly StoredMention[] {
-  return mentions;
+export function patchWorkspace(patch: Partial<Omit<Snapshot, 'mentions'>>) {
+  snapshot = { ...snapshot, ...patch };
+  publish();
 }
 
 export function subscribeMentions(listener: () => void) {
@@ -24,6 +62,10 @@ export function subscribeMentions(listener: () => void) {
   return () => {
     listeners.delete(listener);
   };
+}
+
+export function useMacro() {
+  return useSyncExternalStore(subscribeMentions, () => snapshot, () => snapshot);
 }
 
 let seq = 0;
@@ -34,14 +76,16 @@ export const memoryClient: MacroClient = {
     async createEntityMention(args) {
       const row: StoredMention = { id: `men_${++seq}`, ...args.body };
       mentions.push(row);
-      emit();
+      publish();
       return { data: { id: row.id } };
     },
     async deleteEntityMention(args) {
       const index = mentions.findIndex((row) => row.id === args.path.mention_id);
       if (index >= 0) mentions.splice(index, 1);
-      emit();
+      publish();
       return { data: {} };
     },
   },
 };
+
+export { heard };
