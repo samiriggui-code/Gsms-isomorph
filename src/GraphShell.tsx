@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Navigate, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Fit, ReactFlow, edgeTypes, nodeTypes } from './flow';
+import { HomeDashboard } from './HomeDashboard';
 import { useGraphStore } from './graph-store';
 import { placeNode, signOut, useMacroSelect } from './macro/memory';
 import { boot } from './macro/scene';
@@ -105,31 +106,37 @@ export function GraphShell() {
         </nav>
       </aside>
       <div className="relative min-h-0 min-w-0 flex-1">
-        {entityId ? (
-          <button
-            type="button"
-            onClick={zoomOut}
-            className="absolute top-3 left-3 z-10 rounded-full border border-[#1c1915]/15 bg-[#f4f0e8] px-3 py-2 text-[12px]"
-          >
-            Zoom arrière
-          </button>
-        ) : null}
-        <ReactFlow
-          className="h-full"
-          nodes={shown.nodes}
-          edges={shown.edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          minZoom={0.15}
-          maxZoom={1.5}
-          nodesConnectable={false}
-          elementsSelectable={false}
-          onNodeClick={onNodeClick}
-          onNodeDragStart={onNodeDragStart}
-          onNodeDragStop={onNodeDragStop}
-        >
-          <Fit signature={`${viewKey}:${shown.nodes.length}:${shown.edges.length}`} />
-        </ReactFlow>
+        {pageId === 'home' && !entityId ? (
+          <HomeDashboard />
+        ) : (
+          <>
+            {entityId ? (
+              <button
+                type="button"
+                onClick={zoomOut}
+                className="absolute top-3 left-3 z-10 rounded-full border border-[#1c1915]/15 bg-[#f4f0e8] px-3 py-2 text-[12px]"
+              >
+                Zoom arrière
+              </button>
+            ) : null}
+            <ReactFlow
+              className="h-full"
+              nodes={shown.nodes}
+              edges={shown.edges}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              minZoom={0.15}
+              maxZoom={1.5}
+              nodesConnectable={false}
+              elementsSelectable={false}
+              onNodeClick={onNodeClick}
+              onNodeDragStart={onNodeDragStart}
+              onNodeDragStop={onNodeDragStop}
+            >
+              <Fit signature={`${viewKey}:${shown.nodes.length}:${shown.edges.length}`} />
+            </ReactFlow>
+          </>
+        )}
       </div>
     </div>
   );

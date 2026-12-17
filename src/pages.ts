@@ -1,5 +1,3 @@
-import { catalog } from './catalog';
-
 /** A page lists records from the one entity store. It does not own a copy. */
 export type PageId =
   | 'home'
@@ -18,7 +16,8 @@ export type Page = {
 };
 
 export const pages: readonly Page[] = [
-  { id: 'home', label: 'Home', ids: catalog.map((spec) => spec.id) },
+  /** Home is the aggregate dashboard, not a dump of every entity card. */
+  { id: 'home', label: 'Home', ids: [] },
   {
     id: 'mail',
     label: 'Mail',
