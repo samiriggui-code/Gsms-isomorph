@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { PageId } from '../pages';
 import { matchUser, openDb, saveDb } from './db';
 import type { MacroClient } from './sdk/utils/client';
 
@@ -29,7 +30,11 @@ type Snapshot = {
   tasks: { title: string; meta: string }[];
   mail: MailRecord | null;
   notes: Note[];
-  /** Positions of the single graph, and of the auth card. */
+  /** Which page is open. The entities stay in one store. */
+  page: PageId;
+  /** The item whose actions are drawn. Null until a click. */
+  selected: string | null;
+  /** Positions kept per action graph, so one item's layout is not another's. */
   layouts: Record<string, Record<string, Point>>;
   /** Signed-in user, or null while the auth graph is showing. */
   sessionUserId: string | null;
@@ -53,9 +58,23 @@ export let snapshot: Snapshot = {
   tasks: [],
   mail: null,
   notes: [],
+  page: 'home',
+  selected: null,
   layouts: db.layouts,
   sessionUserId: db.sessionUserId,
 };
+
+export function setPage(page: PageId) {
+  if (snapshot.page === page && snapshot.selected === null) return;
+  snapshot = { ...snapshot, page, selected: null };
+  publish();
+}
+
+export function selectItem(id: string) {
+  if (snapshot.selected === id) return;
+  snapshot = { ...snapshot, selected: id };
+  publish();
+}
 
 export function signIn(email: string, password: string) {
   const user = matchUser(db, email, password);
@@ -66,7 +85,7 @@ export function signIn(email: string, password: string) {
 }
 
 export function signOut() {
-  snapshot = { ...snapshot, sessionUserId: null };
+  snapshot = { ...snapshot, sessionUserId: null, page: 'home', selected: null };
   publish();
 }
 

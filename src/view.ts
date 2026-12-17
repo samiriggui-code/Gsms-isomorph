@@ -1,6 +1,16 @@
 import type { Node } from '@xyflow/react';
 import { specOf } from './catalog';
-import type { Point } from './macro/memory';
+import type { Point, StoredMention } from './macro/memory';
+
+/** The clicked item and every entity a mention ties to its actions. */
+export function actionsOf(item: string, mentions: readonly StoredMention[]) {
+  const ids = new Set<string>([item]);
+  for (const mention of mentions) {
+    if (mention.source_entity_id === item) ids.add(mention.entity_id);
+    if (mention.entity_id === item) ids.add(mention.source_entity_id);
+  }
+  return [...ids];
+}
 
 /** One placement for the whole graph. A saved layout replaces this. */
 export function pack(ids: readonly string[]): Record<string, Point> {

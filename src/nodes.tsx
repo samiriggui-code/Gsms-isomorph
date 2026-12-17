@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { Handle, Position } from '@xyflow/react';
+import { Handle, Position, useNodeId } from '@xyflow/react';
 import { cn } from './cn';
 import { adminUser } from './macro/db';
 import { signIn, useMacro } from './macro/memory';
@@ -30,10 +30,12 @@ function Glass({
   className?: string;
   children: ReactNode;
 }) {
+  const picked = useNodeId() === useMacro().selected;
   return (
     <div
       className={cn(
-        'rounded-2xl border border-[#e4dfd6] bg-[#fbf9f6] text-[13px] text-[#1c1915] shadow-[0_10px_28px_-18px_rgba(40,32,20,0.45)] transition duration-500',
+        'rounded-2xl border bg-[#fbf9f6] text-[13px] text-[#1c1915] shadow-[0_10px_28px_-18px_rgba(40,32,20,0.45)] transition duration-500',
+        picked ? 'border-[#1c1915]/55' : 'border-[#e4dfd6]',
         show ? 'opacity-100' : 'pointer-events-none opacity-0',
         className,
       )}

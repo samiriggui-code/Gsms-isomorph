@@ -1,11 +1,12 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ReactFlow, ReactFlowProvider, useReactFlow, type NodeTypes } from '@xyflow/react';
-import { catalog } from './catalog';
+import { specOf, titleOf } from './catalog';
 import { MentionEdge } from './MentionEdge';
-import { placeNode, signOut, useMacro } from './macro/memory';
+import { placeNode, selectItem, setPage, signOut, useMacro } from './macro/memory';
 import { boot } from './macro/scene';
+import { pageOf, pages } from './pages';
 import { mentionEdges } from './relations';
-import { graphNodes } from './view';
+import { actionsOf, graphNodes } from './view';
 import {
   AgentNode,
   CalendarNode,
@@ -45,38 +46,103 @@ function Fit({ signature }: { signature: string }) {
   return null;
 }
 
-const graphIds = catalog.map((spec) => spec.id);
-
 function Board() {
   const macro = useMacro();
-  const nodes = useMemo(
-    () => graphNodes(graphIds, macro.layouts.board),
-    [macro.layouts],
-  );
-  const edges = useMemo(() => mentionEdges(macro.mentions), [macro.mentions]);
+  const page = pageOf(macro.page);
+  const dragged = useRef(false);
+  const nodes = useMemo(() => {
+    if (!macro.selected) return [];
+    return graphNodes(actionsOf(macro.selected, macro.mentions), macro.layouts[macro.selected]);
+  }, [macro.selected, macro.mentions, macro.layouts]);
+  const edges = useMemo(() => {
+    if (!macro.selected) return [];
+    const visible = new Set(nodes.map((node) => node.id));
+    return mentionEdges(macro.mentions).filter(
+      (edge) =>
+        visible.has(edge.source) &&
+        visible.has(edge.target) &&
+        (edge.source === macro.selected || edge.target === macro.selected),
+    );
+  }, [macro.selected, macro.mentions, nodes]);
 
   return (
-    <div className="relative h-full bg-[#f4f0e8] [color-scheme:light]">
-      <button
-        type="button"
-        onClick={signOut}
-        className="absolute top-4 left-5 z-10 text-[12px] text-[#1c1915]/45"
-      >
-        Sortir
-      </button>
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        minZoom={0.2}
-        maxZoom={1.5}
-        nodesConnectable={false}
-        elementsSelectable={false}
-        onNodeDragStop={(_, node) => placeNode('board', node.id, node.position)}
-      >
-        <Fit signature={nodes.map((node) => node.id).join()} />
-      </ReactFlow>
+    <div className="flex h-full bg-[#f4f0e8] font-[Arimo,sans-serif] text-[#1c1915] [color-scheme:light]">
+      <aside className="flex w-[220px] shrink-0 flex-col border-r border-[#e4dfd6] px-4 pt-6">
+        <button type="button" onClick={signOut} className="w-fit text-[12px] text-[#1c1915]/45">
+          Sortir
+        </button>
+        <nav className="mt-5 flex flex-col gap-0.5" aria-label="Pages">
+          {pages.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setPage(item.id)}
+              className={
+                item.id === macro.page
+                  ? 'rounded-full bg-[#1c1915] px-3 py-1.5 text-left text-[13px] text-[#f4f0e8]'
+                  : 'rounded-full px-3 py-1.5 text-left text-[13px] text-[#1c1915]/55'
+              }
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <section className="flex w-[240px] shrink-0 flex-col border-r border-[#e4dfd6] px-4 pt-6">
+        <h1 className="font-[Tinos,Georgia,serif] text-[28px] leading-none tracking-[-0.03em]">
+          {page.label}
+        </h1>
+        <ul className="mt-5 space-y-1 overflow-auto pb-6">
+          {page.ids.map((id) => {
+            const spec = specOf(id);
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => selectItem(id)}
+                  className={
+                    id === macro.selected
+                      ? 'block w-full rounded-xl bg-white px-3 py-2 text-left'
+                      : 'block w-full rounded-xl px-3 py-2 text-left hover:bg-white/60'
+                  }
+                >
+                  <span className="block text-[10px] tracking-[0.12em] text-[#1c1915]/40">
+                    {spec?.data.kicker ?? spec?.type}
+                  </span>
+                  <span className="block text-[13px]">{titleOf(id)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <div className="relative min-w-0 flex-1">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          minZoom={0.25}
+          maxZoom={1.5}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          onNodeClick={(_, node) => {
+            if (dragged.current) {
+              dragged.current = false;
+              return;
+            }
+            selectItem(node.id);
+          }}
+          onNodeDragStart={() => {
+            dragged.current = true;
+          }}
+          onNodeDragStop={(_, node) => {
+            if (macro.selected) placeNode(macro.selected, node.id, node.position);
+          }}
+        >
+          <Fit signature={`${macro.selected ?? 'none'}:${macro.mentions.length}`} />
+        </ReactFlow>
+      </div>
     </div>
   );
 }
