@@ -7,7 +7,7 @@ function Session() {
   const session = useMacroSelect((state) => state.sessionUserId);
   const location = useLocation();
   if (!session && location.pathname !== '/auth') return <Navigate to="/auth" replace />;
-  if (session && location.pathname === '/auth') return <Navigate to="/graph" replace />;
+  if (session && location.pathname === '/auth') return <Navigate to="/graph/home" replace />;
   return <Outlet />;
 }
 
@@ -16,7 +16,8 @@ export function App() {
     <Routes>
       <Route element={<Session />}>
         <Route path="/auth" element={<AuthBoard />} />
-        <Route path="/graph/:entityId?" element={<GraphShell />} />
+        <Route path="/graph" element={<Navigate to="/graph/home" replace />} />
+        <Route path="/graph/:pageId/:entityId?" element={<GraphShell />} />
         <Route path="*" element={<HomeRedirect />} />
       </Route>
     </Routes>
@@ -25,5 +26,5 @@ export function App() {
 
 function HomeRedirect() {
   const session = useMacroSelect((state) => state.sessionUserId);
-  return <Navigate to={session ? '/graph' : '/auth'} replace />;
+  return <Navigate to={session ? '/graph/home' : '/auth'} replace />;
 }
