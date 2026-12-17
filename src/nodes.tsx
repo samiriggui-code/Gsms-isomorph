@@ -1,7 +1,8 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Handle, Position, useNodeId } from '@xyflow/react';
 import { cn } from './cn';
-import { useMacro } from './macro/memory';
+import { adminUser } from './macro/db';
+import { signIn, useMacro } from './macro/memory';
 import { compose, join, send } from './macro/scene';
 
 const dana = '/media/avatars/300-23.png';
@@ -331,6 +332,55 @@ function RichText({ content }: { content: string }) {
       </span>
     );
   });
+}
+
+export function SignInNode() {
+  const [email, setEmail] = useState(adminUser.email);
+  const [password, setPassword] = useState('');
+  const [rejected, setRejected] = useState(false);
+  return (
+    <Glass show className="w-[320px] cursor-default px-4 py-3.5">
+      <Handle id="out" type="source" position={Position.Right} className={hidden} />
+      <div className="text-[10px] font-medium tracking-[0.14em] text-[#1c1915]/40">USER</div>
+      <div className="mt-0.5 font-medium">{adminUser.name}</div>
+      <form
+        className="nodrag nopan mt-3 space-y-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setRejected(!signIn(email, password));
+        }}
+      >
+        <input
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className="w-full rounded-lg border border-[#e4dfd6] bg-white px-2.5 py-1.5 text-[13px] outline-none"
+        />
+        <input
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          placeholder="Mot de passe"
+          onChange={(event) => setPassword(event.target.value)}
+          className="w-full rounded-lg border border-[#e4dfd6] bg-white px-2.5 py-1.5 text-[13px] outline-none"
+        />
+        {rejected ? <p className="text-[12px] text-[#8a3d32]">Ce n’est pas le compte admin.</p> : null}
+        <button
+          type="submit"
+          className="rounded-full bg-[#1c1915] px-3 py-1 text-[12px] text-[#f4f0e8]"
+        >
+          Entrer
+        </button>
+        <p className="text-[11px] leading-relaxed text-[#1c1915]/45">
+          {adminUser.email}
+          <br />
+          {adminUser.password}
+        </p>
+      </form>
+    </Glass>
+  );
 }
 
 export function EntityNode({ data }: { data: { kicker: string; title: string; meta?: string } }) {

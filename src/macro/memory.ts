@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { isPageId, type PageId } from '../pages';
+import { matchUser, openDb, saveDb } from './db';
 import type { MacroClient } from './sdk/utils/client';
 
 export type StoredMention = {
@@ -36,6 +37,8 @@ type Snapshot = {
   trail: string[];
   /** Positions kept per page and per opened card. */
   layouts: Record<string, Record<string, Point>>;
+  /** Signed-in user, or null while the auth graph is showing. */
+  sessionUserId: string | null;
 };
 
 const heard = [
@@ -46,6 +49,7 @@ const heard = [
 
 const mentions: StoredMention[] = [];
 const listeners = new Set<() => void>();
+const db = openDb();
 
 export let snapshot: Snapshot = {
   mentions: [],
@@ -58,8 +62,22 @@ export let snapshot: Snapshot = {
   page: 'home',
   focus: null,
   trail: [],
-  layouts: {},
+  layouts: db.layouts,
+  sessionUserId: db.sessionUserId,
 };
+
+export function signIn(email: string, password: string) {
+  const user = matchUser(db, email, password);
+  if (!user) return false;
+  snapshot = { ...snapshot, sessionUserId: user.id, page: 'home', focus: null, trail: [] };
+  publish();
+  return true;
+}
+
+export function signOut() {
+  snapshot = { ...snapshot, sessionUserId: null, page: 'home', focus: null, trail: [] };
+  publish();
+}
 
 export function setPage(page: PageId) {
   if (snapshot.page === page && snapshot.focus === null) return;
@@ -98,6 +116,9 @@ export function placeNode(view: string, id: string, position: Point) {
 
 function publish() {
   snapshot = { ...snapshot, mentions: mentions.slice() };
+  db.sessionUserId = snapshot.sessionUserId;
+  db.layouts = snapshot.layouts;
+  saveDb(db);
   for (const listener of listeners) listener();
 }
 
