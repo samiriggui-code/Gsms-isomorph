@@ -1,7 +1,8 @@
+import { memo } from 'react';
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react';
 
 /** A mention drawn as a thin elbow with a dot at each end and the relation name. */
-export function MentionEdge({
+export const MentionEdge = memo(function MentionEdge({
   id,
   sourceX,
   sourceY,
@@ -46,4 +47,4 @@ export function MentionEdge({
       ) : null}
     </>
   );
-}
+});

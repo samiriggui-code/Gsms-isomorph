@@ -110,8 +110,8 @@ export function placeNode(view: string, id: string, position: Point) {
   publish();
 }
 
-function publish() {
-  snapshot = { ...snapshot, mentions: mentions.slice() };
+function publish(refreshMentions = false) {
+  if (refreshMentions) snapshot = { ...snapshot, mentions: mentions.slice() };
   db.sessionUserId = snapshot.sessionUserId;
   db.layouts = snapshot.layouts;
   saveDb(db);
@@ -134,6 +134,15 @@ export function useMacro() {
   return useSyncExternalStore(subscribeMentions, () => snapshot, () => snapshot);
 }
 
+/** A node reads one stable field. A layout change does not render it again. */
+export function useMacroSelect<T>(select: (state: Snapshot) => T) {
+  return useSyncExternalStore(
+    subscribeMentions,
+    () => select(snapshot),
+    () => select(snapshot),
+  );
+}
+
 let seq = 0;
 
 /** In-memory storage client. The copied create/delete functions call this. */
@@ -142,13 +151,13 @@ export const memoryClient: MacroClient = {
     async createEntityMention(args) {
       const row: StoredMention = { id: `men_${++seq}`, ...args.body };
       mentions.push(row);
-      publish();
+      publish(true);
       return { data: { id: row.id } };
     },
     async deleteEntityMention(args) {
       const index = mentions.findIndex((row) => row.id === args.path.mention_id);
       if (index >= 0) mentions.splice(index, 1);
-      publish();
+      publish(true);
       return { data: {} };
     },
   },

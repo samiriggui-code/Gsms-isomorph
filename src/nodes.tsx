@@ -1,8 +1,8 @@
-import { type ReactNode, useState } from 'react';
+import { memo, type ReactNode, useState } from 'react';
 import { Handle, Position, useNodeId } from '@xyflow/react';
 import { cn } from './cn';
 import { adminUser } from './macro/db';
-import { signIn, useMacro } from './macro/memory';
+import { signIn, useMacroSelect } from './macro/memory';
 import { compose, join, send } from './macro/scene';
 
 const dana = '/media/avatars/300-23.png';
@@ -30,7 +30,7 @@ function Glass({
   className?: string;
   children: ReactNode;
 }) {
-  const picked = useNodeId() === useMacro().selected;
+  const picked = useNodeId() === useMacroSelect((state) => state.selected);
   return (
     <div
       className={cn(
@@ -45,8 +45,8 @@ function Glass({
   );
 }
 
-export function CalendarNode() {
-  const live = useMacro().seats !== null;
+export const CalendarNode = memo(function CalendarNode() {
+  const live = useMacroSelect((state) => state.seats !== null);
   return (
     <Glass show className="flex h-[68px] w-[300px] items-center gap-3 px-3.5">
       <Handle id="out" type="source" position={Position.Bottom} className={hidden} />
@@ -72,10 +72,10 @@ export function CalendarNode() {
       </button>
     </Glass>
   );
-}
+});
 
-export function CallNode() {
-  const lines = useMacro().lines;
+export const CallNode = memo(function CallNode() {
+  const lines = useMacroSelect((state) => state.lines);
   const face = { Dana: dana, Jacob: jacob };
   return (
     <Glass show className="w-[360px] p-3">
@@ -112,10 +112,11 @@ export function CallNode() {
       </ul>
     </Glass>
   );
-}
+});
 
-export function CompanyNode() {
-  const { seats, stage } = useMacro();
+export const CompanyNode = memo(function CompanyNode() {
+  const seats = useMacroSelect((state) => state.seats);
+  const stage = useMacroSelect((state) => state.stage);
   return (
     <Glass show={seats !== null} className="w-[270px] p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 108 }} />
@@ -148,10 +149,10 @@ export function CompanyNode() {
       </dl>
     </Glass>
   );
-}
+});
 
-export function TaskNode() {
-  const tasks = useMacro().tasks;
+export const TaskNode = memo(function TaskNode() {
+  const tasks = useMacroSelect((state) => state.tasks);
   return (
     <Glass show={tasks.length > 0} className="w-[270px] space-y-2.5 p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 28 }} />
@@ -171,10 +172,12 @@ export function TaskNode() {
       ))}
     </Glass>
   );
-}
+});
 
-export function ScheduleNode() {
-  const show = useMacro().mentions.some((mention) => mention.entity_id === 'onboarding');
+export const ScheduleNode = memo(function ScheduleNode() {
+  const show = useMacroSelect((state) =>
+    state.mentions.some((mention) => mention.entity_id === 'onboarding'),
+  );
   return (
     <Glass show={show} className="flex h-[72px] w-[270px] items-center gap-3 px-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} />
@@ -187,14 +190,15 @@ export function ScheduleNode() {
       </div>
     </Glass>
   );
-}
+});
 
-export function AgentNode() {
-  const macro = useMacro();
-  const sources = macro.mentions.filter(
+export const AgentNode = memo(function AgentNode() {
+  const mentions = useMacroSelect((state) => state.mentions);
+  const mail = useMacroSelect((state) => state.mail);
+  const sources = mentions.filter(
     (mention) => mention.source_entity_id === 'claude' && mention.entity_id !== 'pricing-mail',
   );
-  const drafting = macro.mail === null && sources.length > 0;
+  const drafting = mail === null && sources.length > 0;
   return (
     <Glass show={sources.length > 0} className="w-[360px] p-3.5">
       <Handle id="in" type="target" position={Position.Top} className={hidden} />
@@ -224,10 +228,10 @@ export function AgentNode() {
       </div>
     </Glass>
   );
-}
+});
 
-export function MailNode() {
-  const mail = useMacro().mail;
+export const MailNode = memo(function MailNode() {
+  const mail = useMacroSelect((state) => state.mail);
   return (
     <Glass show={mail !== null} className="w-[360px] p-3.5">
       <Handle id="in" type="target" position={Position.Top} className={hidden} />
@@ -274,11 +278,13 @@ export function MailNode() {
       </div>
     </Glass>
   );
-}
+});
 
-export function DocNode() {
-  const show = useMacro().mentions.some(
-    (mention) => mention.entity_id === 'pricing-doc' && mention.source_entity_type === 'email_thread',
+export const DocNode = memo(function DocNode() {
+  const show = useMacroSelect((state) =>
+    state.mentions.some(
+      (mention) => mention.entity_id === 'pricing-doc' && mention.source_entity_type === 'email_thread',
+    ),
   );
   return (
     <Glass show={show} className="flex h-[64px] w-[250px] items-center gap-2 px-3.5">
@@ -288,10 +294,10 @@ export function DocNode() {
       <span className="font-medium">Northwind pricing.pdf</span>
     </Glass>
   );
-}
+});
 
-export function ChannelNode() {
-  const notes = useMacro().notes;
+export const ChannelNode = memo(function ChannelNode() {
+  const notes = useMacroSelect((state) => state.notes);
   return (
     <Glass show={notes.length > 0} className="w-[270px] p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 36 }} />
@@ -309,7 +315,7 @@ export function ChannelNode() {
       ))}
     </Glass>
   );
-}
+});
 
 function RichText({ content }: { content: string }) {
   const parts = content.split(/(<m-[\w-]+>[\s\S]*?<\/m-[\w-]+>)/g);
@@ -333,7 +339,7 @@ function RichText({ content }: { content: string }) {
   });
 }
 
-export function SignInNode() {
+export const SignInNode = memo(function SignInNode() {
   const [email, setEmail] = useState(adminUser.email);
   const [password, setPassword] = useState('');
   const [rejected, setRejected] = useState(false);
@@ -380,9 +386,13 @@ export function SignInNode() {
       </form>
     </Glass>
   );
-}
+});
 
-export function EntityNode({ data }: { data: { kicker: string; title: string; meta?: string } }) {
+export const EntityNode = memo(function EntityNode({
+  data,
+}: {
+  data: { kicker: string; title: string; meta?: string };
+}) {
   return (
     <Glass show className="w-[200px] px-3 py-2.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} />
@@ -394,7 +404,7 @@ export function EntityNode({ data }: { data: { kicker: string; title: string; me
       {data.meta ? <div className="mt-0.5 text-[11px] text-[#1c1915]/50">{data.meta}</div> : null}
     </Glass>
   );
-}
+});
 
 function Row({ k, children }: { k: string; children: ReactNode }) {
   return (

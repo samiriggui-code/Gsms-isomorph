@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ReactFlow, ReactFlowProvider, useReactFlow, type NodeTypes } from '@xyflow/react';
 import { specOf, titleOf } from './catalog';
 import { MentionEdge } from './MentionEdge';
-import { goBack, placeNode, selectItem, setPage, signOut, useMacro } from './macro/memory';
+import { goBack, placeNode, selectItem, setPage, signOut, snapshot, useMacro } from './macro/memory';
 import { boot } from './macro/scene';
 import { pageOf, pages } from './pages';
 import { mentionEdges } from './relations';
@@ -34,6 +34,7 @@ const nodeTypes = {
 } satisfies NodeTypes;
 
 const edgeTypes = { mention: MentionEdge };
+const noEdges: never[] = [];
 
 function Fit({ signature }: { signature: string }) {
   const { fitView } = useReactFlow();
@@ -58,16 +59,29 @@ function Board() {
       macro.layouts[macro.selected],
     );
   }, [macro.selected, macro.mentions, macro.layouts]);
+  const onNodeClick = useCallback((_: unknown, node: { id: string }) => {
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
+    selectItem(node.id);
+  }, []);
+  const onNodeDragStart = useCallback(() => {
+    dragged.current = true;
+  }, []);
+  const onNodeDragStop = useCallback((_: unknown, node: { id: string; position: { x: number; y: number } }) => {
+    if (snapshot.selected) placeNode(snapshot.selected, node.id, node.position);
+  }, []);
   const edges = useMemo(() => {
     if (!macro.selected) return [];
-    const visible = new Set(nodes.map((node) => node.id));
+    const visible = new Set(actionsOf(macro.selected, macro.mentions));
     return mentionEdges(macro.mentions).filter(
       (edge) =>
         visible.has(edge.source) &&
         visible.has(edge.target) &&
         (edge.source === macro.selected || edge.target === macro.selected),
     );
-  }, [macro.selected, macro.mentions, nodes]);
+  }, [macro.selected, macro.mentions]);
 
   return (
     <div className="flex h-full bg-[#f4f0e8] font-[Arimo,sans-serif] text-[#1c1915] [color-scheme:light]">
@@ -112,19 +126,9 @@ function Board() {
               maxZoom={1.5}
               nodesConnectable={false}
               elementsSelectable={false}
-              onNodeClick={(_, node) => {
-                if (dragged.current) {
-                  dragged.current = false;
-                  return;
-                }
-                selectItem(node.id);
-              }}
-              onNodeDragStart={() => {
-                dragged.current = true;
-              }}
-              onNodeDragStop={(_, node) => {
-                if (macro.selected) placeNode(macro.selected, node.id, node.position);
-              }}
+              onNodeClick={onNodeClick}
+              onNodeDragStart={onNodeDragStart}
+              onNodeDragStop={onNodeDragStop}
             >
               <Fit signature={`${macro.selected}:${macro.mentions.length}`} />
             </ReactFlow>
@@ -165,6 +169,9 @@ function Board() {
 
 function AuthBoard() {
   const saved = useMacro().layouts.auth;
+  const onNodeDragStop = useCallback((_: unknown, node: { id: string; position: { x: number; y: number } }) => {
+    placeNode('auth', node.id, node.position);
+  }, []);
   const nodes = useMemo(
     () => [
       {
@@ -182,14 +189,14 @@ function AuthBoard() {
     <div className="h-full bg-[#f4f0e8] [color-scheme:light]">
       <ReactFlow
         nodes={nodes}
-        edges={[]}
+        edges={noEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         minZoom={0.4}
         maxZoom={1.5}
         nodesConnectable={false}
         elementsSelectable={false}
-        onNodeDragStop={(_, node) => placeNode('auth', node.id, node.position)}
+        onNodeDragStop={onNodeDragStop}
       >
         <Fit signature="auth" />
       </ReactFlow>
