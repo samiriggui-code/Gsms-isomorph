@@ -1,5 +1,5 @@
-import { MacroScene } from './MacroScene';
-import { stages, useMacro, type Stage } from './store';
+import { Board } from './Board';
+import { stages, useBoard, type Stage } from './store';
 
 function readStage(): Stage {
   const raw = new URLSearchParams(window.location.search).get('stage');
@@ -7,17 +7,17 @@ function readStage(): Stage {
   return 'call';
 }
 
-if (useMacro.getState().stage !== readStage()) {
-  useMacro.setState({ stage: readStage() });
+if (useBoard.getState().stage !== readStage()) {
+  useBoard.setState({ stage: readStage() });
 }
 
 export function App() {
   function onStage(next: Stage) {
-    useMacro.getState().setStage(next);
+    useBoard.getState().setStage(next);
     const url = new URL(window.location.href);
     url.searchParams.set('stage', next);
     history.replaceState(null, '', url);
   }
 
-  return <MacroScene onStage={onStage} />;
+  return <Board onStage={onStage} />;
 }

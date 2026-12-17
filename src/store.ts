@@ -10,12 +10,12 @@ const rank: Record<Stage, number> = {
   sent: 3,
 };
 
-type MacroState = {
+type BoardState = {
   stage: Stage;
   setStage: (stage: Stage) => void;
 };
 
-export const useMacro = create<MacroState>((set) => ({
+export const useBoard = create<BoardState>((set) => ({
   stage: 'call',
   setStage: (stage) => set({ stage }),
 }));

@@ -3,22 +3,22 @@
 Prototype d’interface. Quatre étapes, un seul état : l’appel, le CRM, les tâches et le mail se mettent à jour ensemble. Cartes en verre, fond clair.
 
 <p align="center">
-  <img src="./docs/isomorph/macro-call.png" alt="Appel" width="100%">
+  <img src="./docs/isomorph/appel.png" alt="Appel" width="100%">
   <br><em>Appel</em>
 </p>
 
 <p align="center">
-  <img src="./docs/isomorph/macro-context.png" alt="Contexte" width="100%">
+  <img src="./docs/isomorph/contexte.png" alt="Contexte" width="100%">
   <br><em>Contexte</em>
 </p>
 
 <p align="center">
-  <img src="./docs/isomorph/macro-draft.png" alt="Brouillon" width="100%">
+  <img src="./docs/isomorph/brouillon.png" alt="Brouillon" width="100%">
   <br><em>Brouillon</em>
 </p>
 
 <p align="center">
-  <img src="./docs/isomorph/macro-sent.png" alt="Envoyé" width="100%">
+  <img src="./docs/isomorph/envoye.png" alt="Envoyé" width="100%">
   <br><em>Envoyé</em>
 </p>
 

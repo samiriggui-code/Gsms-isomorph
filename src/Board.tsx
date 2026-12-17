@@ -7,7 +7,7 @@ import {
   stages,
   visibleTranscript,
   type Stage,
-  useMacro,
+  useBoard,
 } from './store';
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -117,8 +117,8 @@ const stepLabel: Record<Stage, string> = {
   sent: 'Envoyé',
 };
 
-export function MacroScene({ onStage }: { onStage: (stage: Stage) => void }) {
-  const stage = useMacro((s) => s.stage);
+export function Board({ onStage }: { onStage: (stage: Stage) => void }) {
+  const stage = useBoard((s) => s.stage);
   const lines = visibleTranscript(stage);
   const sent = stage === 'sent';
 
