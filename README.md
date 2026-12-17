@@ -1,25 +1,9 @@
 # Isomorph
 
-Prototype d’interface. Quatre étapes, un seul état : l’appel, le CRM, les tâches et le mail se mettent à jour ensemble. Cartes en verre, fond clair.
+Dashboard. Les blocs viennent du registre copié. Les traits sont des mentions créées par `EntityMentionNamespace.create`.
 
 <p align="center">
-  <img src="./docs/isomorph/appel.png" alt="Appel" width="100%">
-  <br><em>Appel</em>
-</p>
-
-<p align="center">
-  <img src="./docs/isomorph/contexte.png" alt="Contexte" width="100%">
-  <br><em>Contexte</em>
-</p>
-
-<p align="center">
-  <img src="./docs/isomorph/brouillon.png" alt="Brouillon" width="100%">
-  <br><em>Brouillon</em>
-</p>
-
-<p align="center">
-  <img src="./docs/isomorph/envoye.png" alt="Envoyé" width="100%">
-  <br><em>Envoyé</em>
+  <img src="./docs/isomorph/graphe.png" alt="Graphe des blocs" width="100%">
 </p>
 
 ## Lancer
@@ -30,3 +14,5 @@ npm run dev
 ```
 
 http://127.0.0.1:5310
+
+Les modules copiés sont sous `src/macro/` (AGPL-3.0, voir `src/macro/NOTICE.md`).
