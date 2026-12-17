@@ -12,32 +12,25 @@ export function actionsOf(item: string, mentions: readonly StoredMention[]) {
   return [...ids];
 }
 
-/** One placement for the whole graph. A saved layout replaces this. */
-export function pack(ids: readonly string[]): Record<string, Point> {
-  const positions: Record<string, Point> = {};
-  let x = 24;
+/** The chosen item on the left. Its linked entities emerge on the right. */
+export function pack(ids: readonly string[], selected: string): Record<string, Point> {
+  const positions: Record<string, Point> = { [selected]: { x: 24, y: 24 } };
   let y = 24;
-  let columnWidth = 0;
+  const x = (specOf(selected)?.width ?? 220) + 140;
   for (const id of ids) {
-    const height = specOf(id)?.height ?? 80;
-    const width = specOf(id)?.width ?? 220;
-    if (y > 24 && y + height > 820) {
-      x += columnWidth + 72;
-      y = 24;
-      columnWidth = 0;
-    }
+    if (id === selected) continue;
     positions[id] = { x, y };
-    y += height + 28;
-    columnWidth = Math.max(columnWidth, width);
+    y += (specOf(id)?.height ?? 80) + 32;
   }
   return positions;
 }
 
 export function graphNodes(
   ids: readonly string[],
+  selected: string,
   saved: Record<string, Point> | undefined,
 ): Node[] {
-  const fresh = pack(ids);
+  const fresh = pack(ids, selected);
   return ids.flatMap((id) => {
     const spec = specOf(id);
     if (!spec) return [];

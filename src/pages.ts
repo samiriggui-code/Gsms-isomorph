@@ -26,7 +26,7 @@ export const pages: readonly Page[] = [
   { id: 'docs', label: 'Docs', ids: ['pricing-doc'] },
   {
     id: 'crm',
-    label: 'CRM',
+    label: 'Sales',
     ids: ['northwind', 'dana-contact', 'northwind-pipeline', 'sales', 'dana'],
   },
   { id: 'calls', label: 'Calls', ids: ['demo-call'] },

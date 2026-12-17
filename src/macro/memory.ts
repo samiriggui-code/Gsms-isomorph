@@ -32,8 +32,10 @@ type Snapshot = {
   notes: Note[];
   /** Which page is open. The entities stay in one store. */
   page: PageId;
-  /** The item whose actions are drawn. Null until a click. */
+  /** The item whose actions are drawn. Null is the page's global screen. */
   selected: string | null;
+  /** Previous items, so the screen can return to the global or to a parent entity. */
+  trail: string[];
   /** Positions kept per action graph, so one item's layout is not another's. */
   layouts: Record<string, Record<string, Point>>;
   /** Signed-in user, or null while the auth graph is showing. */
@@ -60,19 +62,29 @@ export let snapshot: Snapshot = {
   notes: [],
   page: 'home',
   selected: null,
+  trail: [],
   layouts: db.layouts,
   sessionUserId: db.sessionUserId,
 };
 
 export function setPage(page: PageId) {
   if (snapshot.page === page && snapshot.selected === null) return;
-  snapshot = { ...snapshot, page, selected: null };
+  snapshot = { ...snapshot, page, selected: null, trail: [] };
   publish();
 }
 
 export function selectItem(id: string) {
   if (snapshot.selected === id) return;
-  snapshot = { ...snapshot, selected: id };
+  const trail = snapshot.selected ? [...snapshot.trail, snapshot.selected].slice(-16) : snapshot.trail;
+  snapshot = { ...snapshot, selected: id, trail };
+  publish();
+}
+
+export function goBack() {
+  if (!snapshot.selected) return;
+  const trail = snapshot.trail.slice();
+  const previous = trail.pop() ?? null;
+  snapshot = { ...snapshot, selected: previous, trail };
   publish();
 }
 
@@ -85,7 +97,7 @@ export function signIn(email: string, password: string) {
 }
 
 export function signOut() {
-  snapshot = { ...snapshot, sessionUserId: null, page: 'home', selected: null };
+  snapshot = { ...snapshot, sessionUserId: null, page: 'home', selected: null, trail: [] };
   publish();
 }
 
