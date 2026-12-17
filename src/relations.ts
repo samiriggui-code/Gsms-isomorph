@@ -8,6 +8,8 @@ type Link = {
   /** Set when the line should run opposite the stored mention. */
   source?: string;
   target?: string;
+  /** Keep the name on the stub that leaves the source row. */
+  near?: 'source';
 };
 
 /**
@@ -24,16 +26,19 @@ const links: Record<string, Link> = {
     label: 'CRM',
     sourceHandle: 'seats',
     targetHandle: 'in',
+    near: 'source',
   },
   'demo-call>send-pricing': {
     label: 'Tasks',
     sourceHandle: 'pricing',
     targetHandle: 'in',
+    near: 'source',
   },
   'demo-call>onboarding': {
     label: 'Scheduling',
     sourceHandle: 'thursday',
     targetHandle: 'in',
+    near: 'source',
   },
   'claude>demo-call': {
     label: 'Agents',
@@ -72,6 +77,7 @@ export function mentionEdges(mentions: readonly StoredMention[]): Edge[] {
         targetHandle: link.targetHandle,
         type: 'mention',
         label: link.label,
+        data: { near: link.near },
       },
     ];
   });

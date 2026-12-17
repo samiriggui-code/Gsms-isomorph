@@ -31,7 +31,7 @@ const nodeTypes = {
 const edgeTypes = { mention: MentionEdge };
 
 const scene: Node[] = [
-  { id: 'demo-northwind', type: 'calendar', position: { x: 72, y: 0 }, data: {} },
+  { id: 'demo-northwind', type: 'calendar', position: { x: 46, y: 0 }, data: {} },
   { id: 'demo-call', type: 'call', position: { x: 16, y: 96 }, data: {} },
   { id: 'northwind', type: 'company', position: { x: 470, y: 168 }, data: {} },
   { id: 'send-pricing', type: 'task', position: { x: 470, y: 390 }, data: {} },

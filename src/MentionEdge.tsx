@@ -10,6 +10,7 @@ export function MentionEdge({
   sourcePosition,
   targetPosition,
   label,
+  data,
 }: EdgeProps) {
   const [path, midX, midY] = getSmoothStepPath({
     sourceX,
@@ -20,9 +21,9 @@ export function MentionEdge({
     targetPosition,
     borderRadius: 16,
   });
-  const across = Math.abs(targetX - sourceX) > Math.abs(targetY - sourceY);
-  const labelX = across ? sourceX + Math.sign(targetX - sourceX) * 46 : midX;
-  const labelY = across ? sourceY : midY;
+  const nearSource = (data as { near?: string } | undefined)?.near === 'source';
+  const labelX = nearSource ? sourceX + Math.sign(targetX - sourceX || 1) * 44 : midX;
+  const labelY = nearSource ? sourceY : midY;
   return (
     <>
       <BaseEdge
