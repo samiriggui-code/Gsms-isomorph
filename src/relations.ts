@@ -37,6 +37,19 @@ const links: Record<string, Link> = {
   'pricing-db>seats-row': { label: 'Row', sourceHandle: 'down', targetHandle: 'up' },
   'intake>seats-row': { label: 'Form', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
   'northwind-project>pricing-pr': { label: 'PR', sourceHandle: 'out', targetHandle: 'in', near: 'target' },
+  'helios>claire': { label: 'Contact', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'helios>helios-pipeline': { label: 'Pipeline', sourceHandle: 'down', targetHandle: 'up' },
+  'helios>helios-project': { label: 'Project', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'helios-call>helios': { label: 'CRM', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'helios-call>helios-task': { label: 'Tasks', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'meridian>owen': { label: 'Contact', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'meridian>meridian-pipeline': { label: 'Pipeline', sourceHandle: 'down', targetHandle: 'up' },
+  'meridian-call>meridian': { label: 'CRM', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'atlas>ines': { label: 'Contact', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'atlas>atlas-pipeline': { label: 'Pipeline', sourceHandle: 'down', targetHandle: 'up' },
+  'atlas-call>atlas': { label: 'CRM', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'wins>meridian-msg': { label: 'Message', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'support>atlas-channel-msg': { label: 'Message', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
 };
 
 const fallback: Link = { label: 'Lien', sourceHandle: 'out', targetHandle: 'in' };

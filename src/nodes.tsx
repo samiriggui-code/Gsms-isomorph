@@ -8,6 +8,26 @@ import { compose, join, send } from './macro/scene';
 const dana = '/media/avatars/300-23.png';
 const jacob = '/media/avatars/300-14.png';
 const julia = '/media/avatars/300-5.png';
+const marc = '/media/avatars/300-11.png';
+const sofia = '/media/avatars/300-5.png';
+const amir = '/media/avatars/300-14.png';
+const lea = '/media/avatars/300-23.png';
+const sam = '/media/avatars/300-11.png';
+
+const faces: Record<string, string> = {
+  Dana: dana,
+  Jacob: jacob,
+  Julia: julia,
+  Marc: marc,
+  Sofia: sofia,
+  Amir: amir,
+  Léa: lea,
+  Sam: sam,
+  Isomorph: dana,
+  Claire: julia,
+  Owen: jacob,
+  Inès: marc,
+};
 
 const hidden = 'pointer-events-none !size-2 !min-h-0 !min-w-0 !border-0 !bg-transparent !opacity-0';
 
@@ -15,6 +35,12 @@ const sourceLabel: Record<string, string> = {
   'demo-call': 'Demo call transcript',
   northwind: 'Northwind CRM',
   'send-pricing': 'Send pricing to Dana',
+  'helios-call': 'Helios discovery',
+  helios: 'Helios CRM',
+  'helios-task': 'Send MSA draft',
+  'meridian-call': 'Meridian QBR',
+  meridian: 'Meridian CRM',
+  'meridian-task': 'QBR deck',
 };
 
 function Face({ src, className }: { src: string; className?: string }) {
@@ -76,7 +102,6 @@ export const CalendarNode = memo(function CalendarNode() {
 
 export const CallNode = memo(function CallNode() {
   const lines = useMacroSelect((state) => state.lines);
-  const face = { Dana: dana, Jacob: jacob };
   return (
     <Glass show className="w-[360px] p-3">
       <Handle id="in" type="target" position={Position.Top} className={hidden} />
@@ -105,7 +130,7 @@ export const CallNode = memo(function CallNode() {
       <ul className="mt-1 space-y-1.5 px-1 pb-1">
         {lines.map((line) => (
           <li key={line.text} className="flex items-center gap-2 leading-snug">
-            <Face src={face[line.who]} className="size-4" />
+            <Face src={faces[line.who] ?? dana} className="size-4" />
             <span>{line.text}</span>
           </li>
         ))}
@@ -114,38 +139,63 @@ export const CallNode = memo(function CallNode() {
   );
 });
 
-export const CompanyNode = memo(function CompanyNode() {
-  const seats = useMacroSelect((state) => state.seats);
-  const stage = useMacroSelect((state) => state.stage);
+export const CompanyNode = memo(function CompanyNode({
+  data,
+  id,
+}: {
+  id?: string;
+  data: {
+    title?: string;
+    monogram?: string;
+    domain?: string;
+    flag?: string;
+    contact?: string;
+    contactAvatar?: string;
+    stage?: string;
+    seats?: string;
+    lastTouch?: string;
+  };
+}) {
+  const live = useMacroSelect((state) => state.seats !== null);
+  const liveStage = useMacroSelect((state) => state.stage);
+  const liveSeats = useMacroSelect((state) => state.seats);
+  const northwind = !id || id === 'northwind';
+  const show = northwind ? live : true;
+  const stage = northwind ? liveStage : data.stage;
+  const seats = northwind ? liveSeats : data.seats;
   return (
-    <Glass show={seats !== null} className="w-[270px] p-3.5">
+    <Glass show={show} className="w-[270px] p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 108 }} />
       <Handle id="out" type="source" position={Position.Right} className={hidden} />
       <Handle id="down" type="source" position={Position.Bottom} className={hidden} />
       <div className="flex items-center gap-2">
         <span className="grid size-7 place-items-center rounded-lg bg-[#1c1915] text-[12px] font-semibold text-white">
-          N
+          {data.monogram ?? 'N'}
         </span>
         <div>
           <div className="flex items-center gap-1.5 font-medium leading-none">
-            Northwind
-            <img src="/media/flags/united-states.svg" alt="" className="h-3 w-4 rounded-[2px] object-cover" />
+            {data.title ?? 'Northwind'}
+            {data.flag ? (
+              <img src={data.flag} alt="" className="h-3 w-4 rounded-[2px] object-cover" />
+            ) : null}
           </div>
-          <div className="text-[11px] text-[#1c1915]/45">northwind.co</div>
+          <div className="text-[11px] text-[#1c1915]/45">{data.domain ?? 'northwind.co'}</div>
         </div>
       </div>
       <dl className="mt-3 space-y-1.5 text-[12px]">
         <Row k="Stage">
-          <span className="rounded-full bg-emerald-700/10 px-2 py-0.5 text-[11px] text-emerald-800">{stage}</span>
+          <span className="rounded-full bg-emerald-700/10 px-2 py-0.5 text-[11px] text-emerald-800">
+            {stage}
+          </span>
         </Row>
         <Row k="Seats">{seats}</Row>
         <Row k="Contact">
           <span className="inline-flex items-center gap-1.5">
-            <Face src={dana} className="size-4" />
-            Dana Whitfield
+            <Face src={data.contactAvatar ?? dana} className="size-4" />
+            {data.contact ?? 'Dana Whitfield'}
           </span>
         </Row>
-        <Row k="Last touch">Demo call · now</Row>
+        <Row k="Last touch">{data.lastTouch ?? 'Demo call · now'}</Row>
       </dl>
     </Glass>
   );
@@ -296,16 +346,26 @@ export const DocNode = memo(function DocNode() {
   );
 });
 
-export const ChannelNode = memo(function ChannelNode() {
+export const ChannelNode = memo(function ChannelNode({
+  data,
+}: {
+  data: { title?: string };
+}) {
   const notes = useMacroSelect((state) => state.notes);
+  const shown = notes.slice(0, 4);
   return (
-    <Glass show={notes.length > 0} className="w-[270px] p-3.5">
+    <Glass show={notes.length > 0} className="w-[290px] p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 36 }} />
       <Handle id="out" type="source" position={Position.Right} className={hidden} />
-      <div className="text-[12px] font-medium"># deals</div>
-      {notes.map((note) => (
-        <p key={note.author} className="mt-2 flex gap-2 leading-snug">
-          <Face src={note.author === 'Julia' ? julia : dana} className="mt-0.5 size-4 shrink-0" />
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[12px] font-medium">{data.title ?? '# deals'}</div>
+        <span className="rounded-full bg-[#f0ebe3] px-2 py-0.5 text-[10px] text-[#1c1915]/55">
+          {notes.length} msgs
+        </span>
+      </div>
+      {shown.map((note) => (
+        <p key={`${note.author}-${note.content.slice(0, 24)}`} className="mt-2 flex gap-2 leading-snug">
+          <Face src={faces[note.author] ?? dana} className="mt-0.5 size-4 shrink-0" />
           <span>
             <span className="font-medium">{note.author}</span>
             <span className="text-[#1c1915]/75"> · </span>
