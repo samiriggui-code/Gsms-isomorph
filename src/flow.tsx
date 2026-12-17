@@ -35,7 +35,7 @@ export function Fit({ signature }: { signature: string }) {
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const narrow = window.matchMedia('(max-width: 767px)').matches;
-      void fitView({ padding: narrow ? 0.28 : 0.14, duration: 220 });
+      void fitView({ padding: narrow ? 0.28 : 0.18, duration: 460 });
     });
     return () => cancelAnimationFrame(frame);
   }, [signature, fitView]);

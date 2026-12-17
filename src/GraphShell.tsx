@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Navigate, NavLink, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Fit, ReactFlow, edgeTypes, nodeTypes } from './flow';
 import { useGraphStore } from './graph-store';
-import { signOut, useMacroSelect } from './macro/memory';
+import { placeNode, signOut, useMacroSelect } from './macro/memory';
 import { boot } from './macro/scene';
 import { pages, type PageId } from './pages';
 import { mentionEdges } from './relations';
-import { actionsOf } from './view';
+import { actionsOf, arrange, graphNodes, placedNodes } from './view';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   isActive
@@ -15,70 +15,78 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 const pageIds = new Set<string>(pages.map((page) => page.id));
 
+function ownerPage(id: string) {
+  return pages.find((item) => item.id !== 'home' && item.ids.includes(id))?.id;
+}
+
 export function GraphShell() {
   const { pageId = '', entityId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const page = pages.find((item) => item.id === pageId);
   const dragged = useRef(false);
-  const nodes = useGraphStore((state) => state.nodes);
-  const edges = useGraphStore((state) => state.edges);
-  const setEdges = useGraphStore((state) => state.setEdges);
-  const moveNode = useGraphStore((state) => state.moveNode);
   const setView = useGraphStore((state) => state.setView);
   const mentions = useMacroSelect((state) => state.mentions);
+  const viewKey = `${pageId}:${entityId ?? 'all'}`;
+  const saved = useMacroSelect((state) => state.layouts[viewKey]);
+  const from = (location.state as { from?: string } | null)?.from;
 
   useEffect(() => {
     void boot();
   }, []);
 
   useEffect(() => {
-    setEdges(mentionEdges(mentions));
-  }, [mentions, setEdges]);
-
-  useEffect(() => {
     if (!page) return;
     setView(entityId ? 'entity-detail' : 'global', entityId ?? null);
   }, [entityId, page, setView]);
 
-  const visibleIds = useMemo(() => {
-    if (!page) return null;
-    if (!entityId) return new Set(page.ids);
-    return new Set(actionsOf(entityId, mentions));
-  }, [entityId, mentions, page]);
-
-  const shownNodes = useMemo(
-    () => (visibleIds ? nodes.filter((node) => visibleIds.has(node.id)) : nodes),
-    [nodes, visibleIds],
-  );
-  const shownEdges = useMemo(() => {
-    if (!visibleIds) return edges;
-    return edges.filter((edge) => {
-      if (!visibleIds.has(edge.source) || !visibleIds.has(edge.target)) return false;
+  const shown = useMemo(() => {
+    if (!page) return { nodes: [], edges: [] };
+    const ids = entityId ? actionsOf(entityId, mentions) : [...page.ids];
+    const nodes = entityId ? graphNodes(ids, entityId, saved) : placedNodes(ids, arrange(ids), saved);
+    const visible = new Set(ids);
+    const edges = mentionEdges(mentions).filter((edge) => {
+      if (!visible.has(edge.source) || !visible.has(edge.target)) return false;
       if (!entityId) return true;
       return edge.source === entityId || edge.target === entityId;
     });
-  }, [edges, visibleIds, entityId]);
+    return { nodes, edges };
+  }, [entityId, mentions, page, saved]);
 
+  const openGraph = useCallback(
+    (id: string) => {
+      const owner = ownerPage(id) ?? pageId;
+      navigate(`/graph/${owner}/${id}`, { state: { from: location.pathname } });
+    },
+    [location.pathname, navigate, pageId],
+  );
   const onNodeClick = useCallback(
     (_: unknown, node: { id: string }) => {
       if (dragged.current) {
         dragged.current = false;
         return;
       }
-      if (!pageIds.has(pageId)) return;
-      navigate(`/graph/${pageId}/${node.id}`);
+      if (node.id === entityId) return;
+      openGraph(node.id);
     },
-    [navigate, pageId],
+    [entityId, openGraph],
   );
   const onNodeDragStart = useCallback(() => {
     dragged.current = true;
   }, []);
   const onNodeDragStop = useCallback(
     (_: unknown, node: { id: string; position: { x: number; y: number } }) => {
-      moveNode(node.id, node.position);
+      placeNode(viewKey, node.id, node.position);
     },
-    [moveNode],
+    [viewKey],
   );
+  const zoomOut = useCallback(() => {
+    if (from?.startsWith('/graph')) {
+      navigate(from, { replace: true });
+      return;
+    }
+    navigate(`/graph/${pageId}`, { replace: true });
+  }, [from, navigate, pageId]);
 
   if (!page || !pageIds.has(pageId as PageId)) return <Navigate to="/graph/home" replace />;
 
@@ -100,16 +108,16 @@ export function GraphShell() {
         {entityId ? (
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={zoomOut}
             className="absolute top-3 left-3 z-10 rounded-full border border-[#1c1915]/15 bg-[#f4f0e8] px-3 py-2 text-[12px]"
           >
-            Retour
+            Zoom arrière
           </button>
         ) : null}
         <ReactFlow
           className="h-full"
-          nodes={shownNodes}
-          edges={shownEdges}
+          nodes={shown.nodes}
+          edges={shown.edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           minZoom={0.15}
@@ -120,7 +128,7 @@ export function GraphShell() {
           onNodeDragStart={onNodeDragStart}
           onNodeDragStop={onNodeDragStop}
         >
-          <Fit signature={`${page.id}:${entityId ?? 'page'}:${shownNodes.length}:${shownEdges.length}`} />
+          <Fit signature={`${viewKey}:${shown.nodes.length}:${shown.edges.length}`} />
         </ReactFlow>
       </div>
     </div>

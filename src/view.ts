@@ -37,6 +37,48 @@ export function actionsOf(item: string, mentions: readonly StoredMention[]) {
   return [...ids];
 }
 
+/** The records of one page, kept together. Home wraps; a short page stays one column. */
+export function arrange(ids: readonly string[]): Record<string, Point> {
+  const positions: Record<string, Point> = {};
+  let x = 24;
+  let y = 24;
+  let columnWidth = 0;
+  for (const id of ids) {
+    const spec = specOf(id);
+    const height = spec?.height ?? 80;
+    const width = spec?.width ?? 200;
+    if (y > 24 && y + height > 720) {
+      x += columnWidth + 72;
+      y = 24;
+      columnWidth = 0;
+    }
+    positions[id] = { x, y };
+    y += height + 28;
+    columnWidth = Math.max(columnWidth, width);
+  }
+  return positions;
+}
+
+export function placedNodes(
+  ids: readonly string[],
+  positions: Record<string, Point>,
+  saved: Record<string, Point> | undefined,
+): Node[] {
+  return ids.flatMap((id) => {
+    const spec = specOf(id);
+    if (!spec) return [];
+    return [
+      {
+        id,
+        type: spec.type,
+        position: saved?.[id] ?? positions[id] ?? { x: 0, y: 0 },
+        data: spec.data,
+        draggable: true,
+      },
+    ];
+  });
+}
+
 /** The chosen item on the left. Its linked entities emerge on the right. */
 export function pack(ids: readonly string[], selected: string): Record<string, Point> {
   const positions: Record<string, Point> = { [selected]: { x: 24, y: 24 } };
