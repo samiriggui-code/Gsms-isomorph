@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react';
-import { isPageId, type PageId } from '../pages';
 import { matchUser, openDb, saveDb } from './db';
 import type { MacroClient } from './sdk/utils/client';
 
@@ -30,12 +29,7 @@ type Snapshot = {
   tasks: { title: string; meta: string }[];
   mail: MailRecord | null;
   notes: Note[];
-  /** The menu. Each page is one state of the same graph. */
-  page: PageId;
-  /** Set when a card is opened. Null means the page itself is showing. */
-  focus: string | null;
-  trail: string[];
-  /** Positions kept per page and per opened card. */
+  /** Positions of the single graph, and of the auth card. */
   layouts: Record<string, Record<string, Point>>;
   /** Signed-in user, or null while the auth graph is showing. */
   sessionUserId: string | null;
@@ -59,9 +53,6 @@ export let snapshot: Snapshot = {
   tasks: [],
   mail: null,
   notes: [],
-  page: 'home',
-  focus: null,
-  trail: [],
   layouts: db.layouts,
   sessionUserId: db.sessionUserId,
 };
@@ -69,39 +60,13 @@ export let snapshot: Snapshot = {
 export function signIn(email: string, password: string) {
   const user = matchUser(db, email, password);
   if (!user) return false;
-  snapshot = { ...snapshot, sessionUserId: user.id, page: 'home', focus: null, trail: [] };
+  snapshot = { ...snapshot, sessionUserId: user.id };
   publish();
   return true;
 }
 
 export function signOut() {
-  snapshot = { ...snapshot, sessionUserId: null, page: 'home', focus: null, trail: [] };
-  publish();
-}
-
-export function setPage(page: PageId) {
-  if (snapshot.page === page && snapshot.focus === null) return;
-  snapshot = { ...snapshot, page, focus: null, trail: [] };
-  publish();
-}
-
-export function setFocus(id: string) {
-  if (snapshot.focus === id) return;
-  const from = snapshot.focus ?? snapshot.page;
-  snapshot = { ...snapshot, focus: id, trail: [...snapshot.trail, from].slice(-16) };
-  publish();
-}
-
-export function focusBack() {
-  const trail = snapshot.trail.slice();
-  const previous = trail.pop();
-  if (!previous) return;
-  if (isPageId(previous)) {
-    snapshot = { ...snapshot, page: previous, focus: null, trail };
-    publish();
-    return;
-  }
-  snapshot = { ...snapshot, focus: previous, trail };
+  snapshot = { ...snapshot, sessionUserId: null };
   publish();
 }
 
