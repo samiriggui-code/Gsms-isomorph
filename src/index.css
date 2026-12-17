@@ -9,3 +9,15 @@ body,
 body {
   margin: 0;
 }
+
+.react-flow__node {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  font-size: inherit;
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+}

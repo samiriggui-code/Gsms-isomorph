@@ -1,4 +1,5 @@
-import { Board } from './Board';
+import { useEffect } from 'react';
+import { Dashboard } from './Dashboard';
 import { stages, useBoard, type Stage } from './store';
 
 function readStage(): Stage {
@@ -12,12 +13,14 @@ if (useBoard.getState().stage !== readStage()) {
 }
 
 export function App() {
-  function onStage(next: Stage) {
-    useBoard.getState().setStage(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set('stage', next);
-    history.replaceState(null, '', url);
-  }
+  useEffect(() => {
+    return useBoard.subscribe((state, prev) => {
+      if (state.stage === prev.stage) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('stage', state.stage);
+      history.replaceState(null, '', url);
+    });
+  }, []);
 
-  return <Board onStage={onStage} />;
+  return <Dashboard />;
 }
