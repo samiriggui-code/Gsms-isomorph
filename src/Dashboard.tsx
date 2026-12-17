@@ -40,7 +40,8 @@ function Fit({ signature }: { signature: string }) {
   const { fitView } = useReactFlow();
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      void fitView({ padding: 0.14, duration: 220 });
+      const narrow = window.matchMedia('(max-width: 767px)').matches;
+      void fitView({ padding: narrow ? 0.28 : 0.14, duration: 220 });
     });
     return () => cancelAnimationFrame(frame);
   }, [signature, fitView]);
@@ -84,12 +85,24 @@ function Board() {
   }, [macro.selected, macro.mentions]);
 
   return (
-    <div className="flex h-full bg-[#f4f0e8] font-[Arimo,sans-serif] text-[#1c1915] [color-scheme:light]">
-      <aside className="flex w-[220px] shrink-0 flex-col border-r border-[#e4dfd6] px-4 pt-6">
-        <button type="button" onClick={signOut} className="w-fit text-[12px] text-[#1c1915]/45">
+    <div className="flex h-full min-h-0 flex-col bg-[#f4f0e8] font-[Arimo,sans-serif] text-[#1c1915] [color-scheme:light] md:flex-row">
+      <aside className="flex shrink-0 items-center gap-2 border-b border-[#e4dfd6] px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:w-[220px] md:flex-col md:items-stretch md:border-r md:border-b-0 md:px-4 md:pt-6 md:pb-0">
+        <button type="button" onClick={signOut} className="shrink-0 px-1 text-[12px] text-[#1c1915]/45">
           Sortir
         </button>
-        <nav className="mt-5 flex flex-col gap-0.5" aria-label="Pages">
+        {macro.selected ? (
+          <button
+            type="button"
+            onClick={goBack}
+            className="mt-4 hidden w-fit rounded-full border border-[#1c1915]/15 px-3 py-1 text-[12px] md:inline-flex"
+          >
+            Retour
+          </button>
+        ) : null}
+        <nav
+          className="flex min-w-0 flex-1 gap-1 overflow-x-auto md:mt-5 md:flex-col md:overflow-visible"
+          aria-label="Pages"
+        >
           {pages.map((item) => (
             <button
               key={item.id}
@@ -97,8 +110,8 @@ function Board() {
               onClick={() => setPage(item.id)}
               className={
                 item.id === macro.page
-                  ? 'rounded-full bg-[#1c1915] px-3 py-1.5 text-left text-[13px] text-[#f4f0e8]'
-                  : 'rounded-full px-3 py-1.5 text-left text-[13px] text-[#1c1915]/55'
+                  ? 'shrink-0 rounded-full bg-[#1c1915] px-3 py-2 text-left text-[13px] text-[#f4f0e8] md:py-1.5'
+                  : 'shrink-0 rounded-full px-3 py-2 text-left text-[13px] text-[#1c1915]/55 md:py-1.5'
               }
             >
               {item.label}
@@ -106,13 +119,13 @@ function Board() {
           ))}
         </nav>
       </aside>
-      <div className="relative h-full min-w-0 flex-1">
+      <div className="relative min-h-0 min-w-0 flex-1">
         {macro.selected ? (
           <>
             <button
               type="button"
               onClick={goBack}
-              className="absolute top-4 left-5 z-10 rounded-full border border-[#1c1915]/15 bg-[#f4f0e8] px-3 py-1 text-[12px]"
+              className="absolute top-3 left-3 z-10 rounded-full border border-[#1c1915]/15 bg-[#f4f0e8] px-3 py-2 text-[12px] md:hidden"
             >
               Retour
             </button>
@@ -122,7 +135,7 @@ function Board() {
               edges={edges}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
-              minZoom={0.25}
+              minZoom={0.15}
               maxZoom={1.5}
               nodesConnectable={false}
               elementsSelectable={false}
@@ -134,11 +147,11 @@ function Board() {
             </ReactFlow>
           </>
         ) : (
-          <div className="h-full overflow-auto px-10 pt-10">
-            <h1 className="font-[Tinos,Georgia,serif] text-[40px] leading-none tracking-[-0.03em]">
+          <div className="h-full overflow-auto px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-10 md:pt-10">
+            <h1 className="font-[Tinos,Georgia,serif] text-[32px] leading-none tracking-[-0.03em] md:text-[40px]">
               {page.label}
             </h1>
-            <ul className="mt-8 border-t border-[#e4dfd6]">
+            <ul className="mt-6 border-t border-[#e4dfd6] md:mt-8">
               {page.ids.map((id) => {
                 const spec = specOf(id);
                 return (
@@ -146,9 +159,9 @@ function Board() {
                     <button
                       type="button"
                       onClick={() => selectItem(id)}
-                      className="flex w-full items-baseline gap-6 py-3 text-left hover:bg-white/50"
+                      className="flex w-full flex-col items-start gap-0.5 py-3.5 text-left hover:bg-white/50 md:flex-row md:items-baseline md:gap-6 md:py-3"
                     >
-                      <span className="w-28 shrink-0 text-[10px] tracking-[0.12em] text-[#1c1915]/40">
+                      <span className="shrink-0 text-[10px] tracking-[0.12em] text-[#1c1915]/40 md:w-28">
                         {spec?.data.kicker ?? spec?.type}
                       </span>
                       <span className="text-[15px]">{titleOf(id)}</span>
@@ -192,7 +205,7 @@ function AuthBoard() {
         edges={noEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        minZoom={0.4}
+        minZoom={0.2}
         maxZoom={1.5}
         nodesConnectable={false}
         elementsSelectable={false}
