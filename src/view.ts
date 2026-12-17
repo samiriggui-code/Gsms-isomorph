@@ -9,13 +9,13 @@ export function allNodes(): Node[] {
   let y = 24;
   let columnWidth = 0;
   for (const spec of catalog) {
-    if (y > 24 && y + spec.height > 820) {
-      x += columnWidth + 72;
+    if (y > 24 && y + spec.height > 980) {
+      x += columnWidth + 48;
       y = 24;
       columnWidth = 0;
     }
     positions[spec.id] = { x, y };
-    y += spec.height + 28;
+    y += spec.height + 18;
     columnWidth = Math.max(columnWidth, spec.width);
   }
   return catalog.map((spec) => ({
@@ -47,13 +47,13 @@ export function arrange(ids: readonly string[]): Record<string, Point> {
     const spec = specOf(id);
     const height = spec?.height ?? 80;
     const width = spec?.width ?? 200;
-    if (y > 24 && y + height > 720) {
-      x += columnWidth + 72;
+    if (y > 24 && y + height > 900) {
+      x += columnWidth + 48;
       y = 24;
       columnWidth = 0;
     }
     positions[id] = { x, y };
-    y += height + 28;
+    y += height + 18;
     columnWidth = Math.max(columnWidth, width);
   }
   return positions;

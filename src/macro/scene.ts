@@ -63,6 +63,52 @@ export const chat = new Chat('dana-chat');
 export const message = new Message('rollout-msg');
 export const pullRequest = new ForeignEntity('pricing-pr');
 
+const helios = new Company('helios');
+const meridian = new Company('meridian');
+const atlas = new Company('atlas');
+const claire = new Contact('claire');
+const owen = new Contact('owen');
+const ines = new Contact('ines');
+const heliosProject = new Project('helios-project');
+const meridianProject = new Project('meridian-project');
+const atlasProject = new Project('atlas-project');
+const heliosPipeline = new CrmPipeline('helios-pipeline');
+const meridianPipeline = new CrmPipeline('meridian-pipeline');
+const atlasPipeline = new CrmPipeline('atlas-pipeline');
+const heliosCall = new CallRecord('helios-call');
+const meridianCall = new CallRecord('meridian-call');
+const atlasCall = new CallRecord('atlas-call');
+const heliosChat = new Chat('helios-chat');
+const meridianChat = new Chat('meridian-chat');
+const atlasChat = new Chat('atlas-chat');
+const heliosTask = new Initiative('helios-task');
+const meridianTask = new Initiative('meridian-task');
+const atlasTask = new Initiative('atlas-task');
+const heliosMail = new EmailThread('helios-mail');
+const meridianMail = new EmailThread('meridian-mail');
+const heliosDoc = new Document('helios-doc', 'Helios MSA.pdf');
+const heliosEvent = new CalendarEvent('helios-event');
+const weekly = new CalendarEvent('weekly-sync');
+const wins = new Channel('wins');
+const support = new Channel('support');
+const engSales = new Channel('eng-sales');
+const meridianMsg = new Message('meridian-msg');
+const atlasMsg = new Message('atlas-channel-msg');
+const marc = new User('marc');
+const sofia = new User('sofia');
+const amir = new User('amir');
+const lea = new User('lea');
+const sam = new User('sam');
+const julia = new User('julia');
+const jacob = new User('jacob');
+const success = new Team('success');
+const product = new Team('product');
+const sofiaChat = new Chat('sofia-chat');
+const marcChat = new Chat('marc-chat');
+const leaChat = new Chat('lea-chat');
+const agentHelios = new AgentSession('agent-helios');
+const agentMeridian = new AgentSession('agent-meridian');
+
 const callRef = { type: 'call' as const, entity: call };
 const companyRef = { type: 'crm_company' as const, entity: company };
 const demoRef = { type: 'calendar_event' as const, entity: demo };
@@ -84,6 +130,13 @@ const chatRef = { type: 'chat' as const, entity: chat };
 const messageRef = { type: 'channel_message' as const, entity: message };
 const pullRef = { type: 'foreign_entity' as const, entity: pullRequest };
 
+const link = async (
+  source: { type: string; entity: { id: string } },
+  target: { type: string; entity: { id: string } },
+) => {
+  await mentions.create(source as never, target as never);
+};
+
 let booted = false;
 let joined = false;
 let drafted = false;
@@ -100,7 +153,12 @@ export async function boot() {
     lines: heard,
     seats: 6,
     stage: 'Rollout',
-    tasks: [{ title: 'Send pricing to Dana', meta: 'Jacob · Today · From the call' }],
+    tasks: [
+      { title: 'Send pricing to Dana', meta: 'Jacob · Today · From the call' },
+      { title: 'Send MSA draft · Helios', meta: 'Amir · Fri · Discovery' },
+      { title: 'Prepare QBR deck · Meridian', meta: 'Julia · Today · Renewal' },
+      { title: 'Wire POS webhook · Atlas', meta: 'Sam · In progress · Pilot' },
+    ],
     mail: {
       subject: 'Pricing for your team of six',
       body: 'Hi Dana, great talking today. Here’s pricing for your team of six, and you’re all set for Thursday’s onboarding at 10.',
@@ -110,29 +168,98 @@ export async function boot() {
     notes: [
       { author: 'Isomorph', content: 'Northwind is moving to 6 seats. The pricing draft is ready.' },
       { author: 'Julia', content: 'On it. Starting the rollout plan.' },
+      { author: 'Marc', content: 'Helios wants 40 seats with lab compliance language.' },
+      { author: 'Sofia', content: 'Deep-dive booked tomorrow 15:00 — bringing SE notes.' },
+      { author: 'Amir', content: 'Meridian QBR: +30 seats on the table.' },
+      { author: 'Léa', content: 'Atlas pilot live in 3 boutiques. POS sync next.' },
+      { author: 'Sam', content: 'Pricing PR open — eng-sales please review.' },
     ],
   });
-  await mentions.create(userRef, teamRef);
-  await mentions.create(teamRef, projectRef);
-  await mentions.create(projectRef, taskRef);
-  await mentions.create(demoRef, callRef);
-  await mentions.create(callRef, companyRef);
-  await mentions.create(callRef, taskRef);
-  await mentions.create(callRef, routineRef);
-  await mentions.create(companyRef, contactRef);
-  await mentions.create(companyRef, pipelineRef);
-  await mentions.create(agentRef, callRef);
-  await mentions.create(agentRef, companyRef);
-  await mentions.create(agentRef, taskRef);
-  await mentions.create(agentRef, mailRef);
-  await mentions.create(mailRef, docMention);
-  await mentions.create(mailRef, chatRef);
-  await mentions.create(mailRef, channelRef);
-  await mentions.create(channelRef, messageRef);
-  await mentions.create(projectRef, databaseRef);
-  await mentions.create(databaseRef, rowRef);
-  await mentions.create(formRef, rowRef);
-  await mentions.create(projectRef, pullRef);
+
+  // Northwind circuit
+  await link(userRef, teamRef);
+  await link(teamRef, projectRef);
+  await link(projectRef, taskRef);
+  await link(demoRef, callRef);
+  await link(callRef, companyRef);
+  await link(callRef, taskRef);
+  await link(callRef, routineRef);
+  await link(companyRef, contactRef);
+  await link(companyRef, pipelineRef);
+  await link(agentRef, callRef);
+  await link(agentRef, companyRef);
+  await link(agentRef, taskRef);
+  await link(agentRef, mailRef);
+  await link(mailRef, docMention);
+  await link(mailRef, chatRef);
+  await link(mailRef, channelRef);
+  await link(channelRef, messageRef);
+  await link(projectRef, databaseRef);
+  await link(databaseRef, rowRef);
+  await link(formRef, rowRef);
+  await link(projectRef, pullRef);
+
+  // Collaborators ↔ teams
+  await link({ type: 'user', entity: jacob }, teamRef);
+  await link({ type: 'user', entity: marc }, teamRef);
+  await link({ type: 'user', entity: sofia }, teamRef);
+  await link({ type: 'user', entity: julia }, { type: 'team', entity: success });
+  await link({ type: 'user', entity: amir }, { type: 'team', entity: success });
+  await link({ type: 'user', entity: lea }, { type: 'team', entity: success });
+  await link({ type: 'user', entity: sam }, { type: 'team', entity: product });
+
+  // Helios circuit
+  await link({ type: 'crm_company', entity: helios }, { type: 'crm_contact', entity: claire });
+  await link({ type: 'crm_company', entity: helios }, { type: 'crm_pipeline', entity: heliosPipeline });
+  await link({ type: 'crm_company', entity: helios }, { type: 'project', entity: heliosProject });
+  await link({ type: 'call', entity: heliosCall }, { type: 'crm_company', entity: helios });
+  await link({ type: 'call', entity: heliosCall }, { type: 'initiative', entity: heliosTask });
+  await link({ type: 'call', entity: heliosCall }, { type: 'calendar_event', entity: heliosEvent });
+  await link({ type: 'user', entity: marc }, { type: 'call', entity: heliosCall });
+  await link({ type: 'user', entity: sofia }, { type: 'call', entity: heliosCall });
+  await link({ type: 'agent_session', entity: agentHelios }, { type: 'call', entity: heliosCall });
+  await link({ type: 'agent_session', entity: agentHelios }, { type: 'crm_company', entity: helios });
+  await link({ type: 'agent_session', entity: agentHelios }, { type: 'initiative', entity: heliosTask });
+  await link({ type: 'agent_session', entity: agentHelios }, { type: 'email_thread', entity: heliosMail });
+  await link({ type: 'email_thread', entity: heliosMail }, { type: 'document', entity: heliosDoc });
+  await link({ type: 'email_thread', entity: heliosMail }, { type: 'chat', entity: heliosChat });
+  await link({ type: 'project', entity: heliosProject }, { type: 'initiative', entity: heliosTask });
+
+  // Meridian circuit
+  await link({ type: 'crm_company', entity: meridian }, { type: 'crm_contact', entity: owen });
+  await link({ type: 'crm_company', entity: meridian }, { type: 'crm_pipeline', entity: meridianPipeline });
+  await link({ type: 'crm_company', entity: meridian }, { type: 'project', entity: meridianProject });
+  await link({ type: 'call', entity: meridianCall }, { type: 'crm_company', entity: meridian });
+  await link({ type: 'call', entity: meridianCall }, { type: 'initiative', entity: meridianTask });
+  await link({ type: 'user', entity: julia }, { type: 'call', entity: meridianCall });
+  await link({ type: 'user', entity: amir }, { type: 'call', entity: meridianCall });
+  await link({ type: 'agent_session', entity: agentMeridian }, { type: 'call', entity: meridianCall });
+  await link({ type: 'agent_session', entity: agentMeridian }, { type: 'crm_company', entity: meridian });
+  await link({ type: 'agent_session', entity: agentMeridian }, { type: 'initiative', entity: meridianTask });
+  await link({ type: 'email_thread', entity: meridianMail }, { type: 'chat', entity: meridianChat });
+  await link({ type: 'email_thread', entity: meridianMail }, { type: 'channel', entity: wins });
+  await link({ type: 'channel', entity: wins }, { type: 'channel_message', entity: meridianMsg });
+  await link({ type: 'project', entity: meridianProject }, { type: 'initiative', entity: meridianTask });
+
+  // Atlas circuit
+  await link({ type: 'crm_company', entity: atlas }, { type: 'crm_contact', entity: ines });
+  await link({ type: 'crm_company', entity: atlas }, { type: 'crm_pipeline', entity: atlasPipeline });
+  await link({ type: 'crm_company', entity: atlas }, { type: 'project', entity: atlasProject });
+  await link({ type: 'call', entity: atlasCall }, { type: 'crm_company', entity: atlas });
+  await link({ type: 'call', entity: atlasCall }, { type: 'initiative', entity: atlasTask });
+  await link({ type: 'user', entity: lea }, { type: 'call', entity: atlasCall });
+  await link({ type: 'user', entity: sam }, { type: 'call', entity: atlasCall });
+  await link({ type: 'chat', entity: atlasChat }, { type: 'crm_contact', entity: ines });
+  await link({ type: 'channel', entity: support }, { type: 'channel_message', entity: atlasMsg });
+  await link({ type: 'project', entity: atlasProject }, { type: 'initiative', entity: atlasTask });
+  await link({ type: 'channel', entity: engSales }, { type: 'foreign_entity', entity: pullRequest });
+
+  // Collab DMs + rituals
+  await link({ type: 'user', entity: sofia }, { type: 'chat', entity: sofiaChat });
+  await link({ type: 'user', entity: marc }, { type: 'chat', entity: marcChat });
+  await link({ type: 'user', entity: lea }, { type: 'chat', entity: leaChat });
+  await link({ type: 'calendar_event', entity: weekly }, teamRef);
+  await link({ type: 'calendar_event', entity: weekly }, { type: 'team', entity: success });
 }
 
 /**
