@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { ReactFlow, ReactFlowProvider, useReactFlow, type NodeTypes } from '@xyflow/react';
 import { titleOf } from './catalog';
 import { MentionEdge } from './MentionEdge';
-import { focusBack, placeNode, setFocus, useMacro } from './macro/memory';
+import { focusBack, placeNode, setFocus, setPage, useMacro } from './macro/memory';
 import { boot } from './macro/scene';
+import { isPageId, pageOf, pages } from './pages';
 import { mentionEdges } from './relations';
-import { viewNodes } from './view';
+import { pageNodes, viewNodes } from './view';
 import {
   AgentNode,
   CalendarNode,
@@ -45,22 +46,26 @@ function Fit({ signature }: { signature: string }) {
 
 function Board() {
   const macro = useMacro();
-  const nodes = useMemo(
-    () => viewNodes(macro.focus, macro.mentions, macro.layouts[macro.focus]),
-    [macro.focus, macro.mentions, macro.layouts],
-  );
+  const page = pageOf(macro.page);
+  const viewKey = macro.focus ?? macro.page;
+  const nodes = useMemo(() => {
+    const saved = macro.layouts[viewKey];
+    if (macro.focus) return viewNodes(macro.focus, macro.mentions, saved);
+    return pageNodes(page.ids, saved);
+  }, [macro.focus, macro.mentions, macro.layouts, viewKey, page.ids]);
   const dragged = useRef(false);
-  const edges = useMemo(
-    () =>
-      mentionEdges(macro.mentions).filter(
-        (edge) => edge.source === macro.focus || edge.target === macro.focus,
-      ),
-    [macro.focus, macro.mentions],
-  );
+  const edges = useMemo(() => {
+    const drawn = mentionEdges(macro.mentions);
+    if (macro.focus) {
+      return drawn.filter((edge) => edge.source === macro.focus || edge.target === macro.focus);
+    }
+    const visible = new Set(page.ids);
+    return drawn.filter((edge) => visible.has(edge.source) && visible.has(edge.target));
+  }, [macro.focus, macro.mentions, page.ids]);
 
   return (
     <div className="relative flex h-full overflow-hidden bg-[#f4f0e8] font-[Arimo,sans-serif] text-[#1c1915] [color-scheme:light]">
-      <aside className="relative z-10 flex w-[240px] shrink-0 flex-col px-8 pt-16">
+      <aside className="relative z-10 flex w-[260px] shrink-0 flex-col px-7 pt-12">
         <div className="flex items-center gap-2">
           <svg width="18" height="14" viewBox="0 0 22 16" aria-hidden>
             <rect x="0" y="4" width="3.2" height="12" rx="1" fill="#1c1915" />
@@ -70,25 +75,44 @@ function Board() {
           </svg>
           <span className="text-[12px] font-semibold tracking-[0.22em]">ISOMORPH</span>
         </div>
-        <h1 className="mt-8 font-[Tinos,Georgia,serif] text-[40px] leading-[0.96] tracking-[-0.03em]">
-          {titleOf(macro.focus)}
+        <nav className="mt-8 flex flex-col gap-0.5" aria-label="Menus">
+          {pages.map((item) => {
+            const active = item.id === macro.page;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPage(item.id)}
+                className={
+                  active
+                    ? 'rounded-full bg-[#1c1915] px-3 py-1.5 text-left text-[13px] text-[#f4f0e8]'
+                    : 'rounded-full px-3 py-1.5 text-left text-[13px] text-[#1c1915]/55 hover:bg-[#1c1915]/5'
+                }
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+        <h1 className="mt-8 font-[Tinos,Georgia,serif] text-[34px] leading-[0.96] tracking-[-0.03em]">
+          {macro.focus ? titleOf(macro.focus) : page.label}
         </h1>
-        <p className="mt-6 text-[13px] leading-relaxed text-[#1c1915]/70">
-          Cette vue · {nodes.length} nœuds · {edges.length} liens
+        <p className="mt-4 text-[13px] leading-relaxed text-[#1c1915]/70">
+          {macro.focus ? `Ouvert depuis ${page.label}.` : page.blurb}
         </p>
-        <p className="mt-3 text-[12px] leading-relaxed text-[#1c1915]/45">
-          Clique une carte pour ouvrir sa vue. Glisse-la pour remodeler cette vue seulement.
+        <p className="mt-2 text-[12px] leading-relaxed text-[#1c1915]/45">
+          {nodes.length} nœuds · {edges.length} liens. Glisse une carte pour remodeler cet état seulement.
         </p>
-        {macro.trail.length > 0 && (
+        {macro.focus && (
           <button
             type="button"
             onClick={focusBack}
-            className="mt-5 w-fit rounded-full border border-[#1c1915]/15 px-3 py-1 text-[12px]"
+            className="mt-4 w-fit rounded-full border border-[#1c1915]/15 px-3 py-1 text-[12px]"
           >
-            Retour
+            {isPageId(macro.trail.at(-1) ?? '') ? `Retour à ${page.label}` : 'Retour'}
           </button>
         )}
-        <ul className="mt-6 space-y-1 overflow-auto pb-8">
+        <ul className="mt-5 space-y-1 overflow-auto pb-8">
           {nodes.map((node) => (
             <li key={node.id}>
               <button
@@ -112,7 +136,7 @@ function Board() {
           edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
-          minZoom={0.4}
+          minZoom={0.25}
           maxZoom={1.5}
           nodesConnectable={false}
           elementsSelectable={false}
@@ -126,9 +150,9 @@ function Board() {
           onNodeDragStart={() => {
             dragged.current = true;
           }}
-          onNodeDragStop={(_, node) => placeNode(macro.focus, node.id, node.position)}
+          onNodeDragStop={(_, node) => placeNode(viewKey, node.id, node.position)}
         >
-          <Fit signature={`${macro.focus}:${nodes.map((node) => node.id).join()}`} />
+          <Fit signature={`${viewKey}:${nodes.map((node) => node.id).join()}`} />
         </ReactFlow>
       </div>
     </div>

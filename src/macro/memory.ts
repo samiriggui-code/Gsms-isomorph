@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isPageId, type PageId } from '../pages';
 import type { MacroClient } from './sdk/utils/client';
 
 export type StoredMention = {
@@ -28,10 +29,12 @@ type Snapshot = {
   tasks: { title: string; meta: string }[];
   mail: MailRecord | null;
   notes: Note[];
-  /** Entity the current view is built around. */
-  focus: string;
+  /** The menu. Each page is one state of the same graph. */
+  page: PageId;
+  /** Set when a card is opened. Null means the page itself is showing. */
+  focus: string | null;
   trail: string[];
-  /** Positions kept per view, so dragging one view does not move another. */
+  /** Positions kept per page and per opened card. */
   layouts: Record<string, Record<string, Point>>;
 };
 
@@ -52,14 +55,22 @@ export let snapshot: Snapshot = {
   tasks: [],
   mail: null,
   notes: [],
-  focus: 'demo-call',
+  page: 'home',
+  focus: null,
   trail: [],
   layouts: {},
 };
 
+export function setPage(page: PageId) {
+  if (snapshot.page === page && snapshot.focus === null) return;
+  snapshot = { ...snapshot, page, focus: null, trail: [] };
+  publish();
+}
+
 export function setFocus(id: string) {
   if (snapshot.focus === id) return;
-  snapshot = { ...snapshot, focus: id, trail: [...snapshot.trail, snapshot.focus].slice(-16) };
+  const from = snapshot.focus ?? snapshot.page;
+  snapshot = { ...snapshot, focus: id, trail: [...snapshot.trail, from].slice(-16) };
   publish();
 }
 
@@ -67,6 +78,11 @@ export function focusBack() {
   const trail = snapshot.trail.slice();
   const previous = trail.pop();
   if (!previous) return;
+  if (isPageId(previous)) {
+    snapshot = { ...snapshot, page: previous, focus: null, trail };
+    publish();
+    return;
+  }
   snapshot = { ...snapshot, focus: previous, trail };
   publish();
 }

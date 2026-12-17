@@ -12,6 +12,47 @@ export function neighborhood(focus: string, mentions: readonly StoredMention[]) 
   return [...ids];
 }
 
+/** Pack a page's cards into columns. A saved layout replaces this. */
+export function pack(ids: readonly string[]): Record<string, Point> {
+  const positions: Record<string, Point> = {};
+  let x = 24;
+  let y = 24;
+  let columnWidth = 0;
+  for (const id of ids) {
+    const height = specOf(id)?.height ?? 80;
+    const width = specOf(id)?.width ?? 220;
+    if (y > 24 && y + height > 820) {
+      x += columnWidth + 72;
+      y = 24;
+      columnWidth = 0;
+    }
+    positions[id] = { x, y };
+    y += height + 28;
+    columnWidth = Math.max(columnWidth, width);
+  }
+  return positions;
+}
+
+export function pageNodes(
+  ids: readonly string[],
+  saved: Record<string, Point> | undefined,
+): Node[] {
+  const fresh = pack(ids);
+  return ids.flatMap((id) => {
+    const spec = specOf(id);
+    if (!spec) return [];
+    return [
+      {
+        id,
+        type: spec.type,
+        position: saved?.[id] ?? fresh[id] ?? { x: 0, y: 0 },
+        data: spec.data,
+        draggable: true,
+      },
+    ];
+  });
+}
+
 /** Focus on the left, each related entity stacked on the right. */
 export function arrange(focus: string, ids: string[]): Record<string, Point> {
   const positions: Record<string, Point> = { [focus]: { x: 24, y: 24 } };
