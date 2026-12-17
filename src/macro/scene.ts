@@ -86,6 +86,7 @@ const meridianTask = new Initiative('meridian-task');
 const atlasTask = new Initiative('atlas-task');
 const heliosMail = new EmailThread('helios-mail');
 const meridianMail = new EmailThread('meridian-mail');
+const atlasMail = new EmailThread('atlas-mail');
 const heliosDoc = new Document('helios-doc', 'Helios MSA.pdf');
 const heliosEvent = new CalendarEvent('helios-event');
 const weekly = new CalendarEvent('weekly-sync');
@@ -108,6 +109,7 @@ const marcChat = new Chat('marc-chat');
 const leaChat = new Chat('lea-chat');
 const agentHelios = new AgentSession('agent-helios');
 const agentMeridian = new AgentSession('agent-meridian');
+const agentAtlas = new AgentSession('agent-atlas');
 
 const callRef = { type: 'call' as const, entity: call };
 const companyRef = { type: 'crm_company' as const, entity: company };
@@ -253,6 +255,11 @@ export async function boot() {
   await link({ type: 'channel', entity: support }, { type: 'channel_message', entity: atlasMsg });
   await link({ type: 'project', entity: atlasProject }, { type: 'initiative', entity: atlasTask });
   await link({ type: 'channel', entity: engSales }, { type: 'foreign_entity', entity: pullRequest });
+  await link({ type: 'agent_session', entity: agentAtlas }, { type: 'call', entity: atlasCall });
+  await link({ type: 'agent_session', entity: agentAtlas }, { type: 'crm_company', entity: atlas });
+  await link({ type: 'agent_session', entity: agentAtlas }, { type: 'initiative', entity: atlasTask });
+  await link({ type: 'email_thread', entity: atlasMail }, { type: 'chat', entity: atlasChat });
+  await link({ type: 'call', entity: atlasCall }, { type: 'email_thread', entity: atlasMail });
 
   // Collab DMs + rituals
   await link({ type: 'user', entity: sofia }, { type: 'chat', entity: sofiaChat });
