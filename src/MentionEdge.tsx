@@ -21,9 +21,10 @@ export function MentionEdge({
     targetPosition,
     borderRadius: 16,
   });
-  const nearSource = (data as { near?: string } | undefined)?.near === 'source';
-  const labelX = nearSource ? sourceX + Math.sign(targetX - sourceX || 1) * 44 : midX;
-  const labelY = nearSource ? sourceY : midY;
+  const near = (data as { near?: string } | undefined)?.near;
+  const direction = Math.sign(targetX - sourceX || 1);
+  const labelX = near === 'source' ? sourceX + direction * 44 : near === 'target' ? targetX - direction * 44 : midX;
+  const labelY = near === 'source' ? sourceY : near === 'target' ? targetY : midY;
   return (
     <>
       <BaseEdge

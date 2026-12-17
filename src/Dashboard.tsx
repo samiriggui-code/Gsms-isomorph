@@ -11,8 +11,8 @@ import {
   ChannelNode,
   CompanyNode,
   DocNode,
+  EntityNode,
   MailNode,
-  ScheduleNode,
   TaskNode,
 } from './nodes';
 
@@ -21,25 +21,43 @@ const nodeTypes = {
   call: CallNode,
   company: CompanyNode,
   task: TaskNode,
-  schedule: ScheduleNode,
   agent: AgentNode,
   mail: MailNode,
   doc: DocNode,
   channel: ChannelNode,
+  entity: EntityNode,
 } satisfies NodeTypes;
 
 const edgeTypes = { mention: MentionEdge };
 
+const card = (id: string, kicker: string, title: string, meta: string, x: number, y: number): Node => ({
+  id,
+  type: 'entity',
+  position: { x, y },
+  data: { kicker, title, meta },
+});
+
 const scene: Node[] = [
-  { id: 'demo-northwind', type: 'calendar', position: { x: 46, y: 0 }, data: {} },
-  { id: 'demo-call', type: 'call', position: { x: 16, y: 96 }, data: {} },
-  { id: 'northwind', type: 'company', position: { x: 470, y: 168 }, data: {} },
-  { id: 'send-pricing', type: 'task', position: { x: 470, y: 390 }, data: {} },
-  { id: 'onboarding', type: 'schedule', position: { x: 470, y: 456 }, data: {} },
-  { id: 'claude', type: 'agent', position: { x: 16, y: 392 }, data: {} },
-  { id: 'pricing-mail', type: 'mail', position: { x: 8, y: 520 }, data: {} },
-  { id: 'deals', type: 'channel', position: { x: 440, y: 620 }, data: {} },
-  { id: 'pricing-doc', type: 'doc', position: { x: 440, y: 800 }, data: {} },
+  card('dana', 'USER', 'Dana Whitfield', 'Contact owner', 0, 0),
+  card('sales', 'TEAM', 'Sales', 'Northwind account', 300, 0),
+  card('northwind-project', 'PROJECT', 'Northwind rollout', '6 seats', 600, 0),
+  card('pricing-db', 'DATABASE', 'Pricing', 'Seats table', 920, 0),
+  card('pricing-pr', 'PULL REQUEST', 'pricing-sheet', 'github.com', 1240, 0),
+  { id: 'demo-northwind', type: 'calendar', position: { x: 30, y: 120 }, data: {} },
+  { id: 'send-pricing', type: 'task', position: { x: 600, y: 150 }, data: {} },
+  card('intake', 'FORM', 'Seat count', 'Answers the row', 920, 160),
+  card('seats-row', 'ROW', '6 seats', 'Dana’s team', 1240, 160),
+  { id: 'demo-call', type: 'call', position: { x: 0, y: 250 }, data: {} },
+  { id: 'northwind', type: 'company', position: { x: 520, y: 340 }, data: {} },
+  card('dana-contact', 'CONTACT', 'Dana Whitfield', 'northwind.co', 900, 360),
+  card('thursday', 'ROUTINE', 'Thursday 10:00', 'Onboarding', 1240, 360),
+  { id: 'claude', type: 'agent', position: { x: 0, y: 560 }, data: {} },
+  card('northwind-pipeline', 'PIPELINE', 'Rollout', 'Stage from the call', 900, 520),
+  { id: 'pricing-mail', type: 'mail', position: { x: 0, y: 730 }, data: {} },
+  card('dana-chat', 'CHAT', 'Dana', 'Direct message', 480, 760),
+  { id: 'deals', type: 'channel', position: { x: 780, y: 740 }, data: {} },
+  card('rollout-msg', 'MESSAGE', '6 seats', 'Posted in #deals', 1160, 760),
+  { id: 'pricing-doc', type: 'doc', position: { x: 480, y: 940 }, data: {} },
 ];
 
 const headlines = {
@@ -81,6 +99,15 @@ export function Dashboard() {
         <h1 className="mt-8 whitespace-pre-line font-[Tinos,Georgia,serif] text-[40px] leading-[0.96] tracking-[-0.03em]">
           {headlines[phase]}
         </h1>
+        <p className="mt-6 text-[13px] leading-relaxed text-[#1c1915]/70">
+          {scene.length} entités sur le tableau.
+          <br />
+          {edges.length} liens dessinés.
+        </p>
+        <p className="mt-3 text-[12px] leading-relaxed text-[#1c1915]/45">
+          Chaque paire de types peut être une mention : 380 liens. Les tracer tous couvrirait les
+          cartes. Le circuit en garde un qui touche les 20.
+        </p>
       </aside>
       <div className="relative min-w-0 flex-1">
         <ReactFlow
@@ -88,15 +115,13 @@ export function Dashboard() {
           edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
-          defaultViewport={{ x: 8, y: 18, zoom: 0.84 }}
-          panOnDrag={false}
-          zoomOnScroll={false}
-          zoomOnPinch={false}
-          zoomOnDoubleClick={false}
+          fitView
+          fitViewOptions={{ padding: 0.06 }}
+          minZoom={0.35}
+          maxZoom={1.4}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable={false}
-          preventScrolling={false}
         />
       </div>
     </div>

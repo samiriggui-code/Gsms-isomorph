@@ -111,6 +111,8 @@ export function CompanyNode() {
   return (
     <Glass show={seats !== null} className="w-[270px] p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 108 }} />
+      <Handle id="out" type="source" position={Position.Right} className={hidden} />
+      <Handle id="down" type="source" position={Position.Bottom} className={hidden} />
       <div className="flex items-center gap-2">
         <span className="grid size-7 place-items-center rounded-lg bg-[#1c1915] text-[12px] font-semibold text-white">
           N
@@ -145,6 +147,7 @@ export function TaskNode() {
   return (
     <Glass show={tasks.length > 0} className="w-[270px] space-y-2.5 p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 28 }} />
+      <Handle id="up" type="target" position={Position.Top} className={hidden} />
       {tasks.map((task) => (
         <div key={task.title} className="flex gap-2">
           <span className="mt-0.5 size-3.5 shrink-0 rounded-full border border-emerald-700/40" />
@@ -215,7 +218,8 @@ export function MailNode() {
   return (
     <Glass show={mail !== null} className="w-[360px] p-3.5">
       <Handle id="in" type="target" position={Position.Top} className={hidden} />
-      <Handle id="chat" type="source" position={Position.Right} className={hidden} style={{ top: 56 }} />
+      <Handle id="chat" type="source" position={Position.Right} className={hidden} style={{ top: 48 }} />
+      <Handle id="channel" type="source" position={Position.Right} className={hidden} style={{ top: 96 }} />
       <Handle id="docs" type="source" position={Position.Bottom} className={hidden} style={{ left: 250 }} />
       <div className="flex items-center justify-between">
         <span className="text-[12px] text-[#1c1915]/50">New message</span>
@@ -272,6 +276,7 @@ export function ChannelNode() {
   return (
     <Glass show={notes.length > 0} className="w-[270px] p-3.5">
       <Handle id="in" type="target" position={Position.Left} className={hidden} style={{ top: 36 }} />
+      <Handle id="out" type="source" position={Position.Right} className={hidden} />
       <div className="text-[12px] font-medium"># deals</div>
       {notes.map((note) => (
         <p key={note.author} className="mt-2 flex gap-2 leading-snug">
@@ -307,6 +312,20 @@ function RichText({ content }: { content: string }) {
       </span>
     );
   });
+}
+
+export function EntityNode({ data }: { data: { kicker: string; title: string; meta?: string } }) {
+  return (
+    <Glass show className="w-[200px] px-3 py-2.5">
+      <Handle id="in" type="target" position={Position.Left} className={hidden} />
+      <Handle id="out" type="source" position={Position.Right} className={hidden} />
+      <Handle id="up" type="target" position={Position.Top} className={hidden} />
+      <Handle id="down" type="source" position={Position.Bottom} className={hidden} />
+      <div className="text-[10px] font-medium tracking-[0.14em] text-[#1c1915]/40">{data.kicker}</div>
+      <div className="mt-0.5 font-medium leading-tight">{data.title}</div>
+      {data.meta ? <div className="mt-0.5 text-[11px] text-[#1c1915]/50">{data.meta}</div> : null}
+    </Glass>
+  );
 }
 
 function Row({ k, children }: { k: string; children: ReactNode }) {

@@ -5,41 +5,20 @@ type Link = {
   label: string;
   sourceHandle: string;
   targetHandle: string;
-  /** Set when the line should run opposite the stored mention. */
   source?: string;
   target?: string;
-  /** Keep the name on the stub that leaves the source row. */
-  near?: 'source';
+  near?: 'source' | 'target';
 };
 
-/**
- * Which stored mentions become a line, and which row they leave.
- * Agent context mentions stay chips on the session. A channel chip stays in the message.
- */
+/** One drawn line per circuit mention. Agent context stays on the session as chips. */
 const links: Record<string, Link> = {
-  'demo-northwind>demo-call': {
-    label: 'Calls',
-    sourceHandle: 'out',
-    targetHandle: 'in',
-  },
-  'demo-call>northwind': {
-    label: 'CRM',
-    sourceHandle: 'seats',
-    targetHandle: 'in',
-    near: 'source',
-  },
-  'demo-call>send-pricing': {
-    label: 'Tasks',
-    sourceHandle: 'pricing',
-    targetHandle: 'in',
-    near: 'source',
-  },
-  'demo-call>onboarding': {
-    label: 'Scheduling',
-    sourceHandle: 'thursday',
-    targetHandle: 'in',
-    near: 'source',
-  },
+  'dana>sales': { label: 'Team', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'sales>northwind-project': { label: 'Project', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'northwind-project>send-pricing': { label: 'Initiative', sourceHandle: 'down', targetHandle: 'up' },
+  'demo-northwind>demo-call': { label: 'Calls', sourceHandle: 'out', targetHandle: 'in' },
+  'demo-call>northwind': { label: 'CRM', sourceHandle: 'seats', targetHandle: 'in', near: 'source' },
+  'demo-call>send-pricing': { label: 'Tasks', sourceHandle: 'pricing', targetHandle: 'in', near: 'source' },
+  'demo-call>thursday': { label: 'Routine', sourceHandle: 'thursday', targetHandle: 'in', near: 'source' },
   'claude>demo-call': {
     label: 'Agents',
     source: 'demo-call',
@@ -47,21 +26,17 @@ const links: Record<string, Link> = {
     sourceHandle: 'down',
     targetHandle: 'in',
   },
-  'claude>pricing-mail': {
-    label: 'Email',
-    sourceHandle: 'out',
-    targetHandle: 'in',
-  },
-  'pricing-mail>pricing-doc': {
-    label: 'Docs',
-    sourceHandle: 'docs',
-    targetHandle: 'in',
-  },
-  'pricing-mail>deals': {
-    label: 'Chat',
-    sourceHandle: 'chat',
-    targetHandle: 'in',
-  },
+  'claude>pricing-mail': { label: 'Email', sourceHandle: 'out', targetHandle: 'in' },
+  'pricing-mail>pricing-doc': { label: 'Docs', sourceHandle: 'docs', targetHandle: 'in' },
+  'pricing-mail>dana-chat': { label: 'Chat', sourceHandle: 'chat', targetHandle: 'in', near: 'source' },
+  'pricing-mail>deals': { label: 'Channel', sourceHandle: 'channel', targetHandle: 'in', near: 'source' },
+  'deals>rollout-msg': { label: 'Message', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'northwind>dana-contact': { label: 'Contact', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'northwind>northwind-pipeline': { label: 'Pipeline', sourceHandle: 'down', targetHandle: 'up' },
+  'northwind-project>pricing-db': { label: 'Database', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'pricing-db>seats-row': { label: 'Row', sourceHandle: 'down', targetHandle: 'up' },
+  'intake>seats-row': { label: 'Form', sourceHandle: 'out', targetHandle: 'in', near: 'source' },
+  'northwind-project>pricing-pr': { label: 'PR', sourceHandle: 'out', targetHandle: 'in', near: 'target' },
 };
 
 export function mentionEdges(mentions: readonly StoredMention[]): Edge[] {
