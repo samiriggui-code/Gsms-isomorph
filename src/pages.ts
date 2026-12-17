@@ -22,7 +22,7 @@ export const pages: readonly Page[] = [
   {
     id: 'mail',
     label: 'Mail',
-    ids: ['pricing-mail', 'helios-mail', 'meridian-mail'],
+    ids: ['pricing-mail', 'helios-mail', 'meridian-mail', 'atlas-mail'],
   },
   {
     id: 'chat',
